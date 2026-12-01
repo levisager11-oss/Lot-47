@@ -1,0 +1,367 @@
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { FACT, ITEM, MAX_PLAYERS, MIN_PLAYERS, Reaction } from "../shared/data";
+import type { Ev } from "../shared/game";
+import type { ClientMsg, View } from "../shared/room";
+import { Auction } from "./auction";
+import { Results, Reveal } from "./ending";
+import { factText, lang, t } from "./i18n";
+import { Help, Notebook } from "./modals";
+import { Conn, online, randomCode, solo } from "./net";
+import { Coins, Icon, Paddle, clock, seatName } from "./parts";
+import { hush, say, sound, warmVoice } from "./sound";
+import { Notes, save, saved } from "./store";
+import { inToki, inviteCode, toki } from "./toki";
+
+type Mode = "solo" | "online";
+export interface FeedLine { id: number; text: string; seat: number }
+export interface Shown { faces: Record<number, { r: Reaction; id: number }>; raised: Record<number, number> }
+let lineId = 0;
+
+/** One line for the ticker, or "" when the event needs no words. */
+function describe(v: View, e: Ev): string {
+  const g = v.game!;
+  switch (e.t) {
+    case "bid": return t(e.jump ? "e_jump" : "e_bid", { p: seatName(v, e.seat), n: e.amount });
+    case "claim": return t("e_claim", { p: seatName(v, e.seat), f: factText(e.fact, ITEM[g.lot?.item ?? ""]?.soft) });
+    case "sold": return t("e_sold", { p: seatName(v, e.seat), n: e.price, no: g.past[g.past.length - 1]?.no ?? "" });
+    case "passed": return t("e_passed", { no: g.past[g.past.length - 1]?.no ?? "" });
+    default: return "";
+  }
+}
+
+/** Adds what this auction showed about the computer bidders to the notebook. */
+function takeNotes(v: View) {
+  const g = v.game!;
+  const book = { ...saved.book };
+  g.seats.forEach((s, seat) => {
+    const bot = v.members[s.m]?.bot;
+    if (!bot) return;
+    const n: Notes = { games: 0, truths: 0, lies: 0, faces: {}, ...book[bot] };
+    n.faces = { ...n.faces };
+    n.games++;
+    for (const l of g.shown) {
+      const clue = l.facts.find((f) => f.who === seat);
+      for (const c of l.claims) if (c.seat === seat) { if (c.lie) n.lies++; else n.truths++; }
+      if (!clue) continue;
+      const good = FACT[clue.id].pct > 0;
+      for (const r of l.reacts) {
+        if (r.seat !== seat) continue;
+        const [a, b] = n.faces[r.r] ?? [0, 0];
+        n.faces[r.r] = good ? [a + 1, b] : [a, b + 1];
+      }
+    }
+    book[bot] = n;
+  });
+  save({ book });
+}
+
+/** The auction is over: high scores, achievements, notes. */
+function finish(v: View, mode: Mode | null): boolean {
+  const g = v.game!;
+  takeNotes(v);
+  const me = g.me;
+  const st = g.final?.find((s) => s.seat === me);
+  if (me < 0 || !st) return false;
+  const won = g.winners.includes(me);
+  const before = saved.best;
+  toki.finished(st.worth, st.best, won);
+  const mine = g.shown.filter((l) => l.winner === me);
+  if (mine.some((l) => l.value >= 100 && l.value >= 2 * l.price)) toki.achievement("bargain");
+  if (mine.some((l) => l.price >= 100 && l.price >= 2 * l.value)) toki.achievement("lemon");
+  const last = g.shown[g.shown.length - 1];
+  if (last && last.winner === me && last.value > last.price) toki.achievement("lot-47");
+  if (st.lots >= 4) toki.achievement("collector");
+  if (st.worth >= 1300) toki.achievement("tycoon");
+  if (g.shown.some((l) => l.winner >= 0 && l.winner !== me && l.price > l.value && l.claims.some((c) => c.seat === me && c.lie && FACT[c.fact].pct > 0))) toki.achievement("silver-tongue");
+  if (won) {
+    if (st.lies === 0 && st.truths >= 3) toki.achievement("honest");
+    if (g.seats.length >= MAX_PLAYERS) toki.achievement("full-table");
+    const people = g.seats.filter((s, i) => i !== me && v.members[s.m] && !v.members[s.m].bot).length;
+    if (mode === "online" && people > 0) toki.achievement("with-friends");
+    if (mode === "solo" && g.seats.length >= MAX_PLAYERS) toki.achievement("shark-tank");
+  }
+  sound(won ? "win" : "lose");
+  return st.worth > before && before > 0;
+}
+
+export function App() {
+  const [view, setView] = useState<View | null>(null);
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [linked, setLinked] = useState(true);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+  const [feed, setFeed] = useState<FeedLine[]>([]);
+  const [shown, setShown] = useState<Shown>({ faces: {}, raised: {} });
+  const [modal, setModal] = useState<"" | "help" | "book">("");
+  const [newBest, setNewBest] = useState(false);
+  const [, redraw] = useState(0);
+  const conn = useRef<Conn | null>(null);
+  const modeRef = useRef<Mode | null>(null);
+  const mem = useRef({ round: -1, bold: -1, soldN: 0, done: -1 });
+  const toastTimer = useRef(0);
+
+  const leave = useCallback((msg = "") => {
+    conn.current?.close();
+    conn.current = null;
+    modeRef.current = null;
+    toki.room(null);
+    hush();
+    setView(null); setMode(null); setFeed([]); setLinked(true); setShown({ faces: {}, raised: {} });
+    setError(msg);
+  }, []);
+
+  const flash = useCallback((text: string) => {
+    setToast(text);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(""), 1800);
+  }, []);
+
+  const onView = useCallback((v: View) => {
+    clock.skew = v.now - Date.now();
+    const g = v.game;
+    const m = mem.current;
+    if (m.round !== v.round) { m.round = v.round; m.bold = -1; setFeed([]); setNewBest(false); }
+    if (g) {
+      const lines: FeedLine[] = [];
+      for (const e of v.ev) {
+        const text = describe(v, e);
+        if (text) lines.push({ id: ++lineId, text, seat: "seat" in e ? e.seat : -1 });
+        switch (e.t) {
+          case "lot":
+            sound("lot");
+            say(e.i === 0 ? "welcome" : e.i === g.count - 1 ? "lot47" : "next");
+            break;
+          case "open":
+            if (g.idx === 0 || g.idx === g.count - 1) say("open");
+            break;
+          case "bid": {
+            sound(e.seat === g.me ? "mine" : e.jump ? "jump" : "bid");
+            if (e.jump && m.bold !== g.idx) { m.bold = g.idx; say("bold"); }
+            else if (g.bidCount === 4) say("more");
+            const seat = e.seat, at = Date.now();
+            setShown((s) => ({ ...s, raised: { ...s.raised, [seat]: at } }));
+            break;
+          }
+          case "claim": sound("claim"); break;
+          case "react": {
+            sound("face");
+            const seat = e.seat, id = ++lineId, r = e.r;
+            setShown((s) => ({ ...s, faces: { ...s.faces, [seat]: { r, id } } }));
+            setTimeout(() => setShown((s) => {
+              if (s.faces[seat]?.id !== id) return s;
+              const faces = { ...s.faces };
+              delete faces[seat];
+              return { ...s, faces };
+            }), 2600);
+            break;
+          }
+          case "sold":
+            sound("gavel");
+            say(m.soldN++ % 3 === 2 ? "sold2" : "sold");
+            if (e.seat === g.me && g.seats[g.me]?.cash === 0) toki.achievement("all-in");
+            break;
+          case "passed": sound("passed"); say("passed"); break;
+          case "reveal": if (e.i === 0) say("reveal"); break;
+          case "over":
+            if (m.done !== v.round) {
+              m.done = v.round;
+              say("winner");
+              setNewBest(finish(v, modeRef.current));
+            }
+            break;
+        }
+      }
+      if (lines.length) setFeed((f) => [...f, ...lines].slice(-4));
+    }
+    setView(v);
+  }, []);
+
+  const enter = useCallback((m: Mode, start: () => Conn) => {
+    conn.current?.close();
+    setError(""); setFeed([]); setView(null); setLinked(true);
+    setMode(m);
+    modeRef.current = m;
+    warmVoice();
+    conn.current = start();
+  }, []);
+
+  const handlers = useCallback(() => ({
+    view: onView,
+    status: setLinked,
+    error: (code: string, fatal: boolean) => {
+      if (fatal) leave(t(`err_${code}`) === `err_${code}` ? t("err_bad") : t(`err_${code}`));
+      else if (code === "outbid") flash(t("err_outbid"));
+      else if (code === "need_players") flash(t("err_need_players"));
+    },
+  }), [onView, leave, flash]);
+
+  const playSolo = () => { sound("lot"); enter("solo", () => solo(saved.bots, handlers())); };
+  const playOnline = useCallback((code: string, create: boolean) => {
+    enter("online", () => online(code, create, handlers()));
+  }, [enter, handlers]);
+
+  // Tell Toki about the room, so friends can be invited into it.
+  const code = mode === "online" && view ? view.code : null;
+  useEffect(() => { toki.room(code); }, [code]);
+
+  useEffect(() => {
+    toki.onName((name) => { save({ name: name.slice(0, 16) }); redraw((n) => n + 1); });
+    toki.onHost(() => { if (!modeRef.current) playOnline(randomCode(), true); });
+    const invite = inviteCode();
+    if (invite) playOnline(invite, false);
+    return () => conn.current?.close();
+  }, [playOnline]);
+
+  const send = useCallback((msg: ClientMsg) => conn.current?.send(msg), []);
+  const setLang = () => { save({ lang: lang() === "de" ? "en" : "de" }); document.documentElement.lang = lang(); redraw((n) => n + 1); };
+  const toggleMute = () => { save({ mute: !saved.mute }); if (saved.mute) hush(); redraw((n) => n + 1); };
+  const toggleVoice = () => { save({ voice: !saved.voice }); if (!saved.voice) hush(); else warmVoice(); redraw((n) => n + 1); };
+
+  const g = view?.game;
+  const tools = (
+    <>
+      <button class="icon-btn" onClick={toggleMute} aria-label={t("sound")} aria-pressed={!saved.mute}><Icon name={saved.mute ? "mute" : "sound"} /></button>
+      <button class="icon-btn" onClick={() => setModal("help")} aria-label={t("howTo")}><Icon name="help" /></button>
+      <button class="icon-btn" onClick={() => leave()} aria-label={t("leave")}><Icon name="leave" /></button>
+    </>
+  );
+
+  let screen;
+  if (!mode) {
+    screen = (
+      <Home
+        error={error} onSolo={playSolo}
+        onCreate={() => playOnline(randomCode(), true)} onJoin={(c) => playOnline(c, false)}
+        onHelp={() => setModal("help")} onBook={() => setModal("book")}
+        onLang={setLang} onMute={toggleMute} onVoice={toggleVoice} redraw={() => redraw((n) => n + 1)}
+      />
+    );
+  } else if (!view) {
+    screen = <div class="center-note"><div class="spinner" />{t("connecting")}<button class="btn ghost" onClick={() => leave()}>{t("leave")}</button></div>;
+  } else if (view.phase === "lobby" || !g) {
+    screen = <Lobby v={view} send={send} tools={tools} />;
+  } else if (g.step === "reveal") {
+    screen = <Reveal v={view} send={send} tools={tools} solo={mode === "solo"} />;
+  } else if (g.step === "over") {
+    screen = <Results v={view} send={send} solo={mode === "solo"} onLeave={() => leave()} newBest={newBest} tools={tools} />;
+  } else {
+    screen = <Auction v={view} send={send} feed={feed} shown={shown} tools={tools} />;
+  }
+
+  return (
+    <div class="app">
+      {screen}
+      {mode && view && !linked && <div class="banner">{t("reconnecting")}</div>}
+      {toast && <div class="toast">{toast}</div>}
+      {modal === "help" && <Help onClose={() => { save({ seenHelp: true }); setModal(""); }} />}
+      {modal === "book" && <Notebook onClose={() => setModal("")} />}
+    </div>
+  );
+}
+
+function Home(p: {
+  error: string; onSolo: () => void; onCreate: () => void; onJoin: (code: string) => void;
+  onHelp: () => void; onBook: () => void; onLang: () => void; onMute: () => void; onVoice: () => void; redraw: () => void;
+}) {
+  const [code, setCode] = useState("");
+  const tokiName = inToki && !!(window as unknown as { toki?: { name?: string | null } }).toki?.name;
+  const okCode = /^[A-Z0-9]{4,8}$/.test(code);
+  const bots = (d: number) => { save({ bots: Math.min(5, Math.max(2, saved.bots + d)) }); p.redraw(); };
+  return (
+    <div class="home">
+      <div class="home-art" aria-hidden="true" />
+      <div class="home-card">
+        <h1 class="logo"><span>Lot</span><b>47</b></h1>
+        <p class="tagline">{t("tagline")}</p>
+        {p.error && <p class="error" role="alert">{p.error}</p>}
+        {!tokiName && (
+          <label class="field">
+            <span>{t("yourName")}</span>
+            <input value={saved.name} maxLength={16} autocomplete="nickname" onInput={(e) => { save({ name: (e.target as HTMLInputElement).value }); p.redraw(); }} />
+          </label>
+        )}
+        <div class="home-row">
+          <button class="btn primary grow" onClick={p.onSolo}>{t("playSolo")}</button>
+          <div class="stepper" role="group" aria-label={t("rivals")}>
+            <button onClick={() => bots(-1)} disabled={saved.bots <= 2} aria-label="−"><Icon name="minus" size={16} /></button>
+            <span><b>{saved.bots}</b> {t("rivals")}</span>
+            <button onClick={() => bots(1)} disabled={saved.bots >= 5} aria-label="+"><Icon name="plus" size={16} /></button>
+          </div>
+        </div>
+        <div class="divider"><span>{t("withFriends")}</span></div>
+        <div class="home-row">
+          <button class="btn grow" onClick={p.onCreate}>{t("createRoom")}</button>
+          <form class="join" onSubmit={(e) => { e.preventDefault(); if (okCode) p.onJoin(code); }}>
+            <input
+              value={code} placeholder={t("roomCode")} maxLength={8} autocapitalize="characters" autocomplete="off" spellcheck={false}
+              aria-label={t("roomCode")} onInput={(e) => setCode((e.target as HTMLInputElement).value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+            />
+            <button class="btn" disabled={!okCode}>{t("joinRoom")}</button>
+          </form>
+        </div>
+        <div class="home-links">
+          <button class="link" onClick={p.onHelp}><Icon name="help" size={16} />{t("howTo")}</button>
+          <button class="link" onClick={p.onBook}><Icon name="book" size={16} />{t("notebook")}</button>
+        </div>
+        <div class="home-foot">
+          <button class="chip" onClick={p.onMute} aria-pressed={!saved.mute}><Icon name={saved.mute ? "mute" : "sound"} size={16} />{t("sound")}</button>
+          <button class="chip" onClick={p.onVoice} aria-pressed={saved.voice && !saved.mute} disabled={saved.mute}><Icon name="gavel" size={16} />{t("voice")}</button>
+          <button class="chip" onClick={p.onLang}>{lang() === "de" ? "Deutsch" : "English"}</button>
+          {saved.games > 0 && <span class="stats">{t("stats", { wins: saved.wins, best: saved.best })}</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Lobby({ v, send, tools }: { v: View; send: (m: ClientMsg) => void; tools: preact.ComponentChildren }) {
+  const [copied, setCopied] = useState(false);
+  const host = v.you === v.host;
+  const link = () => {
+    const url = `${location.origin}${location.pathname}?room=${v.code}`;
+    void navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  };
+  // A view to draw paddles with: in the lobby, seats are the members in order.
+  const fake: View = { ...v, game: { seats: v.members.map((_, m) => ({ m, cash: 0, lots: 0 })) } as View["game"] };
+  return (
+    <div class="lobby">
+      <header class="bar">
+        <span class="bar-title">{t("room")} <b class="code">{v.code}</b></span>
+        <span class="grow" />
+        {tools}
+      </header>
+      <div class="lobby-body">
+        <ul class="members">
+          {v.members.map((m, i) => (
+            <li key={i} class={m.on ? "" : "off"}>
+              <Paddle v={fake} seat={i} />
+              <span class="grow">
+                <b>{m.bot ? t(`bl_${m.bot}`) : m.name}</b>
+                <small>
+                  {i === v.you ? t("you") : m.bot ? t("bot") : !m.on ? t("away") : ""}
+                  {i === v.host ? ` · ${t("host")}` : ""}
+                  {m.wins > 0 ? ` · ${m.wins} 🏆` : ""}
+                </small>
+              </span>
+              {host && i !== v.you && <button class="icon-btn" onClick={() => send({ t: "kick", i })} aria-label={t("remove")}><Icon name="x" size={18} /></button>}
+            </li>
+          ))}
+          {Array.from({ length: MAX_PLAYERS - v.members.length }, (_, i) => <li key={`e${i}`} class="empty" />)}
+        </ul>
+        <div class="lobby-side">
+          <button class="btn" onClick={link}><Icon name="copy" size={18} />{copied ? t("copied") : t("copyLink")}</button>
+          {host ? (
+            <>
+              <button class="btn" onClick={() => send({ t: "bot" })} disabled={v.members.length >= MAX_PLAYERS}><Icon name="plus" size={18} />{t("addBot")}</button>
+              <button class="btn primary big" onClick={() => send({ t: "start" })} disabled={v.members.length < MIN_PLAYERS}>{t("start")}</button>
+              {v.members.length < MIN_PLAYERS && <p class="hint">{t("needPlayers")}</p>}
+            </>
+          ) : (
+            <p class="hint">{t("waitHost", { name: v.members[v.host]?.name ?? "" })}</p>
+          )}
+          <p class="hint coins-hint"><Coins n={800} /> · {t("h_last")}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
