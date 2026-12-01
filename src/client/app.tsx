@@ -71,7 +71,7 @@ function finish(v: View, mode: Mode | null): boolean {
   const last = g.shown[g.shown.length - 1];
   if (last && last.winner === me && last.value > last.price) toki.achievement("lot-47");
   if (st.lots >= 4) toki.achievement("collector");
-  if (st.worth >= 1300) toki.achievement("tycoon");
+  if (st.worth >= 1250) toki.achievement("tycoon");
   if (g.shown.some((l) => l.winner >= 0 && l.winner !== me && l.price > l.value && l.claims.some((c) => c.seat === me && c.lie && FACT[c.fact].pct > 0))) toki.achievement("silver-tongue");
   if (won) {
     if (st.lies === 0 && st.truths >= 3) toki.achievement("honest");
@@ -325,6 +325,7 @@ function Lobby({ v, send, tools }: { v: View; send: (m: ClientMsg) => void; tool
   const fake: View = { ...v, game: { seats: v.members.map((_, m) => ({ m, cash: 0, lots: 0 })) } as View["game"] };
   return (
     <div class="lobby">
+      <div class="home-art" aria-hidden="true" />
       <header class="bar">
         <span class="bar-title">{t("room")} <b class="code">{v.code}</b></span>
         <span class="grow" />
@@ -338,9 +339,7 @@ function Lobby({ v, send, tools }: { v: View; send: (m: ClientMsg) => void; tool
               <span class="grow">
                 <b>{m.bot ? t(`bl_${m.bot}`) : m.name}</b>
                 <small>
-                  {i === v.you ? t("you") : m.bot ? t("bot") : !m.on ? t("away") : ""}
-                  {i === v.host ? ` · ${t("host")}` : ""}
-                  {m.wins > 0 ? ` · ${m.wins} 🏆` : ""}
+                  {[i === v.you ? t("you") : m.bot ? t("bot") : !m.on ? t("away") : "", i === v.host ? t("host") : "", m.wins > 0 ? `${m.wins} 🏆` : ""].filter(Boolean).join(" · ")}
                 </small>
               </span>
               {host && i !== v.you && <button class="icon-btn" onClick={() => send({ t: "kick", i })} aria-label={t("remove")}><Icon name="x" size={18} /></button>}

@@ -117,13 +117,13 @@ export function newGame(seats: number, seed: number, now: number): Game {
 }
 
 export const lot = (g: Game) => g.lots[g.idx];
-/** The smallest raise on a lot. */
-export const stepSize = (est: number) => Math.max(5, round5(est * 0.05));
+/** The smallest raise on a lot. It grows with the price, so a bidding war can't crawl. */
+export const stepSize = (est: number, price = 0) => Math.max(5, round5(Math.max(est, price) * 0.05));
 export const openingBid = (est: number) => Math.max(10, round5(est * 0.2));
 /** The lowest bid that counts right now. */
 export function minBid(g: Game): number {
   const l = lot(g);
-  return g.bidCount ? g.price + stepSize(l.est) : openingBid(l.est);
+  return g.bidCount ? g.price + stepSize(l.est, g.price) : openingBid(l.est);
 }
 /** The fact this seat was told about the lot, or "" when it has none. */
 export function clueOf(l: Lot, seat: number): string {
@@ -148,7 +148,7 @@ export function bid(g: Game, seat: number, amount: number, now: number): Result 
   const min = minBid(g);
   if (amount < min) return fail("outbid");
   if (amount > g.cash[seat]) return fail("too_poor");
-  const jump = amount >= min + 2 * stepSize(lot(g).est);
+  const jump = amount >= min + 2 * stepSize(lot(g).est, g.price);
   g.price = amount;
   g.leader = seat;
   g.bidCount++;

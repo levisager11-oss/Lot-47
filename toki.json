@@ -1,0 +1,156 @@
+{
+  "title": "Lot 47",
+  "slug": "lot-47",
+  "description": "An auction where everyone knows something different. Strange items go under the hammer, and each bidder is told one secret about what a lot is really worth. Bid live, bluff, and watch who gets nervous. At the end every lot is laid open and the biggest fortune wins. Play online with 3 to 6 friends, or alone against six computer bidders, each with a tell to learn.",
+  "description_de": "Eine Auktion, bei der jeder etwas anderes weiss. Seltsame Stücke kommen unter den Hammer, und jeder Bieter erfährt ein Geheimnis darüber, was ein Los wirklich wert ist. Biete live, bluffe und beobachte, wer nervös wird. Am Schluss wird jedes Los aufgedeckt, und das grösste Vermögen gewinnt. Spiele online mit 3 bis 6 Freunden oder allein gegen sechs Computer-Bieter, von denen jeder eine verräterische Angewohnheit hat.",
+  "controls": "Tap or click a bid button to raise. Tap \"Say something\" to tell the table a clue (true or made up), and the faces to react.",
+  "controls_de": "Tippe oder klicke auf einen Gebots-Knopf, um zu erhöhen. Mit „Etwas behaupten“ erzählst du dem Tisch einen Hinweis (wahr oder erfunden), mit den Gesichtern reagierst du.",
+  "category": "strategy",
+  "engine": "Preact",
+  "version": "1.0",
+  "update_title": "The auction opens",
+  "notes": [
+    "Lot 47 is here: an auction where everyone knows something different",
+    "Play alone against six computer bidders, each with a tell you can learn",
+    "Play online with 3 to 6 friends in one room",
+    "42 strange items, an auctioneer with a voice, and a notebook for what you find out about your rivals"
+  ],
+  "cover_image": "cover.jpg",
+  "screenshots": [
+    "shots/1.png",
+    "shots/2.png",
+    "shots/3.png",
+    "shots/4.png"
+  ],
+  "score_order": "high",
+  "score_format": "points",
+  "multiplayer": true,
+  "max_players": 6,
+  "achievements": [
+    {
+      "id": "first-win",
+      "name": "First hammer",
+      "name_de": "Erster Zuschlag",
+      "description": "Win an auction.",
+      "description_de": "Gewinne eine Auktion.",
+      "icon": "🏆"
+    },
+    {
+      "id": "wins-10",
+      "name": "Regular",
+      "name_de": "Stammgast",
+      "description": "Win 10 auctions.",
+      "description_de": "Gewinne 10 Auktionen.",
+      "icon": "🎩"
+    },
+    {
+      "id": "bargain",
+      "name": "Steal of the day",
+      "name_de": "Schnäppchen des Tages",
+      "description": "Buy a lot for half of what it is really worth, or less.",
+      "description_de": "Kaufe ein Los für die Hälfte seines wahren Werts oder weniger.",
+      "icon": "🤑"
+    },
+    {
+      "id": "lemon",
+      "name": "Bought a lemon",
+      "name_de": "Reingefallen",
+      "description": "Pay at least double what a lot is really worth.",
+      "description_de": "Zahle mindestens das Doppelte dessen, was ein Los wirklich wert ist.",
+      "icon": "🍋"
+    },
+    {
+      "id": "lot-47",
+      "name": "Lot 47",
+      "name_de": "Los 47",
+      "description": "Buy Lot 47 and make a profit on it.",
+      "description_de": "Kaufe Los 47 und mache Gewinn damit.",
+      "icon": "🔨"
+    },
+    {
+      "id": "collector",
+      "name": "Collector",
+      "name_de": "Sammler",
+      "description": "Own 4 lots or more at the end of an auction.",
+      "description_de": "Besitze am Ende einer Auktion 4 oder mehr Lose.",
+      "icon": "🖼️"
+    },
+    {
+      "id": "tycoon",
+      "name": "Tycoon",
+      "name_de": "Krösus",
+      "description": "End an auction with a fortune of 1250 or more.",
+      "description_de": "Beende eine Auktion mit einem Vermögen von 1250 oder mehr.",
+      "icon": "💰"
+    },
+    {
+      "id": "silver-tongue",
+      "name": "Silver tongue",
+      "name_de": "Silberzunge",
+      "description": "Praise a lot with a lie, and someone else overpays for it.",
+      "description_de": "Lobe ein Los mit einer Lüge, und jemand anderes zahlt zu viel dafür.",
+      "icon": "👅"
+    },
+    {
+      "id": "honest",
+      "name": "Honest dealer",
+      "name_de": "Ehrliche Haut",
+      "description": "Win an auction with 3 or more true claims and no lie.",
+      "description_de": "Gewinne eine Auktion mit 3 oder mehr wahren Behauptungen und ohne Lüge.",
+      "icon": "😇"
+    },
+    {
+      "id": "all-in",
+      "name": "Last coin",
+      "name_de": "Letzte Münze",
+      "description": "Win a lot with a bid of all your coins.",
+      "description_de": "Ersteigere ein Los mit einem Gebot all deiner Münzen.",
+      "icon": "🪙"
+    },
+    {
+      "id": "full-table",
+      "name": "Full house",
+      "name_de": "Volles Haus",
+      "description": "Win at a table of 6.",
+      "description_de": "Gewinne an einem Tisch mit 6 Bietern.",
+      "icon": "🎉"
+    },
+    {
+      "id": "with-friends",
+      "name": "Better together",
+      "name_de": "Gemeinsam besser",
+      "description": "Win an online auction against another person.",
+      "description_de": "Gewinne eine Online-Auktion gegen einen anderen Menschen.",
+      "icon": "🤝"
+    },
+    {
+      "id": "shark-tank",
+      "name": "Shark tank",
+      "name_de": "Haifischbecken",
+      "description": "Win alone against 5 computer bidders.",
+      "description_de": "Gewinne allein gegen 5 Computer-Bieter.",
+      "icon": "🦈"
+    }
+  ],
+  "boards": [
+    {
+      "id": "",
+      "name": "Biggest fortune",
+      "name_de": "Grösstes Vermögen"
+    },
+    {
+      "id": "bargain",
+      "name": "Best bargain",
+      "name_de": "Bestes Schnäppchen",
+      "score_order": "high",
+      "score_format": "points"
+    },
+    {
+      "id": "wins",
+      "name": "Auctions won",
+      "name_de": "Gewonnene Auktionen",
+      "score_order": "high",
+      "score_format": "points"
+    }
+  ]
+}

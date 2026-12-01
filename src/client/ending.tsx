@@ -1,10 +1,10 @@
 // After the last hammer: every lot is laid open one by one, then the fortunes are counted.
 import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
-import { KINDS, effect } from "../shared/data";
+import { ITEM, KINDS, effect } from "../shared/data";
 import { PUBLIC, SECRET } from "../shared/game";
 import type { ClientMsg, OpenLot, View } from "../shared/room";
-import { itemName, signed, t } from "./i18n";
+import { factText, itemName, signed, t } from "./i18n";
 import { Coins, FactLine, ItemPic, Paddle, SEAT_COLORS, seatName } from "./parts";
 import { say, sound } from "./sound";
 
@@ -75,7 +75,9 @@ export function Reveal({ v, send, tools, solo }: { v: View; send: (m: ClientMsg)
           {l.facts.map((f, i) => (
             <li key={f.id} style={{ "--i": i }} class={f.who === SECRET ? "secret" : ""}>
               <small>{t(`kind_${KINDS[i]}`)}</small>
-              <FactLine fact={f.id} item={l.item} est={l.est}><Who v={v} who={f.who} /></FactLine>
+              <span class="fact-text">{factText(f.id, ITEM[l.item]?.soft)}</span>
+              <Who v={v} who={f.who} />
+              <b class={`fact-n ${effect(l.est, f.id) >= 0 ? "good" : "bad"}`}>{signed(effect(l.est, f.id))}</b>
             </li>
           ))}
         </ul>
@@ -163,7 +165,7 @@ export function Results({ v, send, solo, onLeave, newBest, tools }: {
             {lemon && lemon.price > lemon.value && (
               <Award label={t("awardLemon")} v={v} seat={lemon.winner}>{itemName(lemon.item)} <b class="bad">{signed(lemon.value - lemon.price)}</b></Award>
             )}
-            {liar && liar.lies > 0 && <Award label={t("awardLiar")} v={v} seat={liar.seat}>{t("lies", { n: liar.lies })}</Award>}
+            {liar && liar.lies > 0 && <Award label={t("awardLiar")} v={v} seat={liar.seat}>{liar.lies === 1 ? t("lies1") : t("lies", { n: liar.lies })}</Award>}
             {honest && <Award label={t("awardHonest")} v={v} seat={honest.seat}>{t("truths", { n: honest.truths })}</Award>}
           </ul>
           <div class="results-acts">

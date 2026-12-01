@@ -393,7 +393,7 @@ export class RoomCore {
         step: g.step, idx: g.idx, count: g.lots.length,
         lot: live ? {
           no: l.no, item: l.item, est: l.est, pub: publicFacts(l), clue: me >= 0 ? clueOf(l, me) : "",
-          claims: l.claims, open: openingBid(l.est), raise: stepSize(l.est),
+          claims: l.claims, open: openingBid(l.est), raise: stepSize(l.est, g.price),
         } : null,
         price: g.price, leader: g.leader, bidCount: g.bidCount, min: live ? minBid(g) : 0,
         stepAt: g.stepAt, deadline: g.deadline,

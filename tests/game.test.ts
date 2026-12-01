@@ -64,6 +64,9 @@ describe("bidding", () => {
     expect(bid(g, 0, minBid(g), 100).ok).toBe(true);
     expect(g.leader).toBe(0);
     expect(minBid(g)).toBe(g.price + stepSize(l.est));
+    // Far above the estimate, the raises grow with the price.
+    expect(stepSize(100, 400)).toBe(20);
+    expect(stepSize(100, 60)).toBe(5);
   });
   it("refuses the leader, stale prices, odd amounts and empty pockets", () => {
     const g = open();

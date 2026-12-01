@@ -102,6 +102,7 @@ const en = {
   awardLiar: "Biggest liar",
   awardHonest: "Most honest",
   lies: "{n} lies",
+  lies1: "1 lie",
   truths: "{n} true",
   newBest: "A new best fortune!",
 
@@ -329,6 +330,7 @@ const de: Record<Key, string> = {
   awardLiar: "Grösster Lügner",
   awardHonest: "Am ehrlichsten",
   lies: "{n} Lügen",
+  lies1: "1 Lüge",
   truths: "{n} wahr",
   newBest: "Ein neues bestes Vermögen!",
 

@@ -193,7 +193,7 @@ export function act(id: BotId, g: Game, seat: number, m: Mind, now: number, rand
   if (m.bidAt && now >= m.bidAt) {
     m.bidAt = 0;
     if (g.step === "bid" && g.leader !== seat) {
-      const min = minBid(g), st = stepSize(l.est);
+      const min = minBid(g), st = stepSize(l.est, g.price);
       let max = limit(id, g, seat, m);
       // A bidding war: some can't let go.
       if (min > max && !m.chased && p.chase > 0 && g.bidders.filter((s) => s !== seat).length >= 2 && g.bidders.includes(seat) && rand() < 0.7) {
