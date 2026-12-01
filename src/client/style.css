@@ -265,11 +265,15 @@ img { display: block; }
   .seat-lots { display: none; }
   .said { display: none; }
   .face-pop { left: 50%; margin-left: 2px; top: -4px; font-size: 26px; }
-  .lotcard { display: grid; grid-template-columns: clamp(92px, 30vw, 150px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "pic head" "body body"; gap: 8px 12px; align-content: start; }
+  .lotcard { display: grid; grid-template-columns: clamp(84px, 25vw, 150px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "pic head" "body body"; gap: 6px 12px; align-content: start; }
   .lot-pic { grid-area: pic; min-height: 0; aspect-ratio: 1; }
   .lot-head { grid-area: head; justify-content: center; }
   .lot-body { grid-area: body; gap: 6px; }
-  .lot-body .clue { order: -1; }
+  .lot-body .clue { order: -1; position: relative; }
+  /* The button sits next to the clue's heading, so the card has room for what the others say. */
+  .clue .btn.say { position: absolute; top: 5px; right: 6px; width: auto; margin: 0; min-height: 30px; padding: 2px 10px; font-size: 0.85em; }
+  .clue h3 { min-height: 24px; }
+  .talk { font-size: 0.85em; }
   .lot-tag { font-size: 0.9em; padding: 2px 9px 3px; left: -4px; top: -4px; }
   .stamp { top: 50%; }
   .talk { display: flex; }
@@ -297,7 +301,6 @@ img { display: block; }
   .lotcard { grid-template-columns: 74px minmax(0, 1fr); padding: 8px 10px; gap: 6px 10px; }
   .lot-head h2 { font-size: 1.2em; }
   .clue { padding: 6px 10px 7px; }
-  .btn.say { margin-top: 5px; min-height: 34px; }
   .holder .paddle, .gavel { --s: 36px; width: 36px; }
   .gavel { height: 36px; }
   .price { font-size: 34px; }
@@ -331,10 +334,11 @@ img { display: block; }
   .lot-head { grid-area: head; justify-content: center; }
   .lot-head h2 { font-size: 1.2em; }
   .lot-body { grid-area: body; gap: 5px; }
-  .lot-body .clue { order: -1; }
+  .lot-body .clue { order: -1; position: relative; }
+  .clue .btn.say { position: absolute; top: 4px; right: 6px; width: auto; margin: 0; min-height: 28px; padding: 2px 10px; font-size: 0.85em; }
+  .clue h3 { min-height: 22px; }
   .lot-tag { font-size: 0.85em; padding: 1px 8px 2px; left: -4px; top: -4px; }
   .clue { padding: 5px 10px 6px; }
-  .btn.say { margin-top: 5px; min-height: 32px; }
   .stamp { top: 50%; }
   .holder { display: none; }
   .price { font-size: 44px; }
