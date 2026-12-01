@@ -307,6 +307,11 @@ img { display: block; }
   .bids, .btn.bid { min-height: 48px; }
   .face { height: 34px; font-size: 21px; }
   .mine { display: none; }
+  .open-lot { gap: 6px; padding: 8px 10px; }
+  .open-head .lot-pic { flex-basis: 76px; height: 76px; }
+  .open-head h2 { font-size: 1.2em; }
+  .worth-line .big { font-size: 1.4em; }
+  .open-facts li { padding: 1px 0; }
 }
 /* Low and wide: a phone on its side, or a short frame */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
@@ -396,9 +401,10 @@ input { min-height: 44px; border-radius: 10px; border: 1.5px solid var(--line); 
 
 /* The reveal */
 .reveal { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1.7fr) minmax(200px, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar bar" "open side"; }
-.open-lot { grid-area: open; background: var(--paper); color: var(--ink); border-radius: var(--r); padding: clamp(10px, 2vmin, 20px); display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; box-shadow: 0 6px 0 #0006, inset 0 0 60px #b9a57a33; animation: page 0.35s both; }
+.open-lot { grid-area: open; background: var(--paper); color: var(--ink); border-radius: var(--r); padding: clamp(10px, 2vmin, 20px); display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; scrollbar-width: thin; box-shadow: 0 6px 0 #0006, inset 0 0 60px #b9a57a33; animation: page 0.35s both; }
+.open-lot > * { flex: none; }
 @keyframes page { from { opacity: 0; transform: translateX(24px) rotate(1deg); } }
-.open-head { display: flex; gap: 14px; align-items: center; flex: 0 1 auto; min-height: 0; }
+.open-head { display: flex; gap: 14px; align-items: center; }
 .open-head .lot-pic { flex: 0 0 clamp(90px, 26vmin, 200px); height: clamp(90px, 26vmin, 200px); min-height: 0; }
 .open-head > div:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .worth-line { display: flex; align-items: baseline; gap: 10px; font-weight: 800; animation: appear 0.4s 3.2s both; }

@@ -183,7 +183,7 @@ export function Results({ v, send, solo, onLeave, newBest, tools }: {
             {g.shown.map((l) => {
               const gain = l.value - l.price;
               return (
-                <li key={l.no} class={l.winner === g.me ? "me" : ""} style={l.winner >= 0 ? { "--c": SEAT_COLORS[l.winner] } : undefined}>
+                <li key={l.no} class={g.me >= 0 && l.winner === g.me ? "me" : ""} style={l.winner >= 0 ? { "--c": SEAT_COLORS[l.winner] } : undefined}>
                   <ItemPic id={l.item} />
                   <span class="grow">
                     <b>{itemName(l.item)}</b>

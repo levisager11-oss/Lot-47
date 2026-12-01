@@ -47,7 +47,7 @@ export function Notebook({ onClose }: { onClose: () => void }) {
                 <p class="book-hint">{t(`bh_${id}`)}</p>
                 {!n ? <p class="muted">{t("bookNone")}</p> : (
                   <>
-                    <p class="muted">{t("bookGames", { n: n.games })}</p>
+                    <p class="muted">{n.games === 1 ? t("bookGames1") : t("bookGames", { n: n.games })}</p>
                     {(n.truths > 0 || n.lies > 0) && <p><b>{t("bookSaid")}:</b> {t("bookSaidLine", { t: n.truths, l: n.lies })}</p>}
                     {faces.length > 0 ? (
                       <ul class="book-faces">

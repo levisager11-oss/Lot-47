@@ -131,6 +131,77 @@ describe("leaving and coming back", () => {
   });
 });
 
+describe("after the last hammer", () => {
+  function finished(seed = 6) {
+    const core = room(seed);
+    core.join(B, "Ben", 0); core.join(C, "Cy", 0);
+    core.handle(A, { t: "bot" }, 0);
+    core.handle(A, { t: "start" }, 0);
+    let now = 0;
+    while (core.s.phase === "play") { now = core.wake(now); core.tick(now); }
+    core.flush();
+    return { core, now };
+  }
+  it("keeps everyone's name on the results when someone leaves or is removed", () => {
+    const { core, now } = finished();
+    core.handle(B, { t: "leave" }, now);
+    expect(core.handle(A, { t: "kick", i: 3 }, now)).toBe(null);
+    const v = core.view(A, [], now);
+    expect(v.game!.seats.every((s) => s.m >= 0 && !!v.members[s.m])).toBe(true);
+    expect(v.members.filter((m) => m.gone).length).toBe(2);
+    // The next auction is for those who are still here.
+    expect(core.handle(A, { t: "start" }, now)).toBe("need_players");
+    core.handle(A, { t: "bot" }, now);
+    expect(core.handle(A, { t: "start" }, now)).toBe(null);
+    expect(core.s.members.length).toBe(3);
+    expect(core.s.game!.cash.length).toBe(3);
+  });
+  it("gives every auction its own name, which says nothing about its lots", () => {
+    const { core, now } = finished();
+    const first = core.view(A, [], now).game!.id;
+    expect(first).toMatch(/^[a-z0-9]+$/);
+    core.handle(A, { t: "start" }, now);
+    expect(core.view(A, [], now).game!.id).not.toBe(first);
+  });
+});
+
+describe("the host's powers", () => {
+  it("removes exactly the member meant, and says who has to go", () => {
+    const core = room();
+    core.join(B, "Ben", 0); core.join(C, "Cy", 0);
+    for (const i of ["length", "map", -1, 1.5, 7, null] as never[]) expect(core.handle(A, { t: "kick", i }, 0)).toBe("bad");
+    expect(core.handle(A, { t: "kick", i: 0 }, 0)).toBe("bad");
+    expect(core.handle(B, { t: "kick", i: 2 }, 0)).toBe("not_allowed");
+    expect(core.s.members.length).toBe(3);
+    expect(core.handle(A, { t: "kick", i: 1 }, 0)).toBe(null);
+    expect(core.kicked).toEqual([B]);
+    expect(core.s.members.map((m) => m.name)).toEqual(["Ada", "Cy"]);
+    expect(core.view(B, [], 0).you).toBe(-1);
+  });
+  it("seats only people who are here", () => {
+    const core = room();
+    core.join(B, "Ben", 0); core.join(C, "Cy", 0); core.join(D, "Di", 0);
+    core.setOn(D, false, 0);
+    expect(core.handle(A, { t: "start" }, 0)).toBe(null);
+    expect(core.s.game!.cash.length).toBe(3);
+    core.join(D, "Di", 10);
+    expect(core.view(D, [], 10).game!.me).toBe(-1);
+  });
+  it("survives nonsense from a client", () => {
+    const core = room(8);
+    core.join(B, "Ben", 0); core.join(C, "Cy", 0);
+    core.handle(A, { t: "start" }, 0);
+    const t = core.s.game!.deadline;
+    core.tick(t);
+    const junk = [null, 5, "x", {}, { t: "bid" }, { t: "bid", lot: 0, amount: "100" }, { t: "bid", lot: 0, amount: -5 }, { t: "bid", lot: 0, amount: 1e9 },
+      { t: "bid", lot: "0", amount: 100 }, { t: "claim", lot: 0 }, { t: "claim", lot: 0, fact: "__proto__" }, { t: "claim", lot: 0, fact: {} },
+      { t: "react" }, { t: "react", r: "constructor" }, { t: "nope" }, { t: "kick" }];
+    for (const m of junk) expect(typeof core.handle(B, m as never, t + 5)).toBe("string");
+    expect(core.s.game!.cash).toEqual([800, 800, 800]);
+    expect(core.s.game!.leader).toBe(-1);
+  });
+});
+
 describe("whole auctions", () => {
   it("always come to an end, with the money adding up", () => {
     for (let seed = 1; seed <= 60; seed++) {

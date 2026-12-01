@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { BY_KIND, FACT, ITEM, REACTIONS, effect } from "../shared/data";
 import type { ClientMsg, GameView, View } from "../shared/room";
 import type { FeedLine, Shown } from "./app";
-import { factText, itemName, t } from "./i18n";
+import { itemName, quoted, t } from "./i18n";
 import { Arrows, Coins, FACES, FactLine, Icon, ItemPic, Modal, Paddle, SEAT_COLORS, roomNow, seatName } from "./parts";
 import { say, sound } from "./sound";
 
@@ -105,7 +105,7 @@ export function Auction({ v, send, feed, shown, tools }: {
                 </span>
                 {claim && (
                   <span class="said">
-                    “{factText(claim.fact, soft)}” <Arrows fact={claim.fact} />
+                    {quoted(claim.fact, soft)} <Arrows fact={claim.fact} />
                   </span>
                 )}
               </div>
@@ -138,7 +138,7 @@ export function Auction({ v, send, feed, shown, tools }: {
               {lot.clue && <p class="adds">{t("adds")} <Coins n={known} /></p>}
               {myClaim ? (
                 <p class="you-said">
-                  {t("youSaid")}: “{factText(myClaim.fact, soft)}”
+                  {t("youSaid")}: {quoted(myClaim.fact, soft)}
                   {myClaim.fact !== lot.clue ? <em class="bad"> {t("aLie")}</em> : <em class="good"> {t("truth")}</em>}
                 </p>
               ) : lot.clue ? (
@@ -146,11 +146,11 @@ export function Auction({ v, send, feed, shown, tools }: {
               ) : null}
             </div>
           )}
-          {lot.claims.length > 0 && (
+          {lot.claims.some((c) => c.seat !== me) && (
             <ul class="talk">
-              {lot.claims.map((c) => (
+              {lot.claims.filter((c) => c.seat !== me).map((c) => (
                 <li key={c.seat} style={{ "--c": SEAT_COLORS[c.seat] }}>
-                  <b>{seatName(v, c.seat)}</b> “{factText(c.fact, soft)}” <Arrows fact={c.fact} />
+                  <b>{seatName(v, c.seat)}</b> {quoted(c.fact, soft)} <Arrows fact={c.fact} />
                 </li>
               ))}
             </ul>
@@ -241,7 +241,7 @@ export function Auction({ v, send, feed, shown, tools }: {
           <div class="say-list">
             {BY_KIND[FACT[lot.clue].kind].map((f) => (
               <button key={f.id} class={`btn say-opt ${f.id === lot.clue ? "true" : ""}`} onClick={() => { send({ t: "claim", lot: g.idx, fact: f.id }); setSaying(false); }}>
-                <span>“{factText(f.id, soft)}”</span>
+                <span>{quoted(f.id, soft)}</span>
                 {f.id === lot.clue && <em>{t("truth")}</em>}
                 <Arrows fact={f.id} />
               </button>

@@ -39,6 +39,8 @@ export interface RoomState {
   idleSince: number;
   /** Since when the clock stands still (nobody is watching), or 0. */
   pausedAt: number;
+  /** A name for the running auction, so a browser counts its result only once. */
+  gid: string;
 }
 
 export type ClientMsg =
@@ -63,6 +65,8 @@ export interface OpenLot extends PastLot {
 }
 
 export interface GameView {
+  /** A name for this auction (not its secrets), so its result is counted only once. */
+  id: string;
   /** Your seat, or -1 when you only watch. */
   me: number;
   seats: { m: number; cash: number; lots: number }[];
@@ -99,7 +103,7 @@ export interface View {
   phase: RoomState["phase"];
   you: number;
   host: number;
-  members: { name: string; bot: BotId | ""; on: boolean; wins: number; playing: boolean }[];
+  members: { name: string; bot: BotId | ""; on: boolean; wins: number; playing: boolean; gone: boolean }[];
   round: number;
   game: GameView | null;
   ev: Ev[];
@@ -115,7 +119,7 @@ export function cleanName(name: unknown): string {
 export function newRoom(code: string, now: number): RoomState {
   return {
     code, members: [], host: "", phase: "lobby", game: null, seats: [], minds: [], round: 0, winners: [],
-    idleSince: now, pausedAt: 0,
+    idleSince: now, pausedAt: 0, gid: "",
   };
 }
 
@@ -131,10 +135,19 @@ const open = (l: Lot): OpenLot => ({
 export class RoomCore {
   /** What happened since the last flush (sent along with the next views). */
   ev: Ev[] = [];
+  /** People the host removed: their connections are to be closed. */
+  kicked: string[] = [];
   constructor(public s: RoomState, private rand: () => number = Math.random) {}
 
   private member(pid: string) { return this.s.members.find((m) => m.pid === pid); }
   private humans() { return this.s.members.filter((m) => !m.bot && !m.gone); }
+  private present() { return this.s.members.filter((m) => !m.gone); }
+  /** Takes someone out. While an auction's seats are still on show, a seated member only goes quiet. */
+  private drop(m: Member) {
+    const s = this.s;
+    if (s.phase !== "lobby" && s.seats.includes(m.pid)) { m.gone = true; m.on = false; }
+    else s.members = s.members.filter((x) => x !== m);
+  }
   private watched() { return this.humans().some((m) => m.on); }
 
   /** A player comes in (or comes back). */
@@ -143,11 +156,11 @@ export class RoomCore {
     let m = this.member(pid);
     if (m && m.gone) m.gone = false;
     if (!m) {
-      if (s.members.length >= MAX_PLAYERS) {
+      if (this.present().length >= MAX_PLAYERS) {
         // A person takes a computer bidder's place, but not in the middle of an auction.
-        const i = s.phase === "play" ? -1 : s.members.findIndex((x) => x.bot);
-        if (i < 0) return "full";
-        s.members.splice(i, 1);
+        const bot = s.phase === "play" ? undefined : this.present().find((x) => x.bot);
+        if (!bot) return "full";
+        this.drop(bot);
       }
       m = { pid, name: cleanName(name), bot: "", on: true, wins: 0 };
       s.members.push(m);
@@ -200,8 +213,7 @@ export class RoomCore {
     const s = this.s;
     const m = this.member(pid);
     if (!m) return;
-    if (s.phase === "play" && s.seats.includes(pid)) { m.gone = true; m.on = false; }
-    else s.members = s.members.filter((x) => x !== m);
+    this.drop(m);
     if (!this.watched()) { s.idleSince = now; this.pause(now); }
     this.pickHost();
   }
@@ -222,7 +234,7 @@ export class RoomCore {
     switch (msg.t) {
       case "bot": {
         if (!host || s.phase === "play") return "not_allowed";
-        if (s.members.length >= MAX_PLAYERS) return "full";
+        if (this.present().length >= MAX_PLAYERS) return "full";
         const free = BOT_IDS.filter((id) => !s.members.some((x) => x.bot === id));
         if (!free.length) return "full";
         const id = free[Math.floor(this.rand() * free.length)];
@@ -231,14 +243,15 @@ export class RoomCore {
       }
       case "kick": {
         if (!host || s.phase === "play") return "not_allowed";
-        const k = s.members[msg.i];
-        if (!k || k.pid === pid) return "bad";
-        s.members.splice(msg.i, 1);
+        const k = Number.isInteger(msg.i) ? s.members[msg.i] : undefined;
+        if (!k || k.gone || k.pid === pid) return "bad";
+        this.drop(k);
+        if (!k.bot) this.kicked.push(k.pid);
         return null;
       }
       case "start":
         if (!host || s.phase === "play") return "not_allowed";
-        if (s.members.filter((x) => !x.gone).length < MIN_PLAYERS) return "need_players";
+        if (this.seated().length < MIN_PLAYERS) return "need_players";
         this.start(now);
         return null;
       case "lobby":
@@ -278,10 +291,14 @@ export class RoomCore {
     s.members = s.members.filter((x) => !x.gone);
   }
 
+  /** Who gets a seat when an auction starts: everyone who is here (people who closed the game watch). */
+  private seated() { return this.present().filter((m) => m.bot || m.on); }
+
   private start(now: number) {
     const s = this.s;
     s.members = s.members.filter((m) => !m.gone);
-    s.seats = s.members.map((m) => m.pid);
+    s.seats = this.seated().slice(0, MAX_PLAYERS).map((m) => m.pid);
+    s.gid = Math.floor(this.rand() * 2 ** 40).toString(36);
     s.game = newGame(s.seats.length, Math.floor(this.rand() * 2 ** 31), now);
     s.minds = s.seats.map(() => null);
     s.phase = "play";
@@ -384,6 +401,7 @@ export class RoomCore {
       const done = live ? g.lots.slice(0, g.step === "sold" ? g.idx + 1 : g.idx) : g.lots;
       const shown = g.step === "over" ? g.lots : g.step === "reveal" ? g.lots.slice(0, g.idx + 1) : [];
       game = {
+        id: s.gid,
         me,
         seats: g.cash.map((cash, i) => ({
           m: s.members.findIndex((m) => m.pid === s.seats[i]),
@@ -406,7 +424,7 @@ export class RoomCore {
       code: s.code, phase: s.phase,
       you: s.members.findIndex((m) => m.pid === pid),
       host: s.members.findIndex((m) => m.pid === s.host),
-      members: s.members.map((m) => ({ name: m.name, bot: m.bot, on: m.on, wins: m.wins, playing: s.seats.includes(m.pid) })),
+      members: s.members.map((m) => ({ name: m.name, bot: m.bot, on: m.on, wins: m.wins, playing: s.seats.includes(m.pid), gone: !!m.gone })),
       round: s.round, game, ev, now, paused: !!s.pausedAt,
     };
   }

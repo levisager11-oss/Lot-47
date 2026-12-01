@@ -25,6 +25,8 @@ export interface Saved {
   best: number;
   bargain: number;
   seenHelp: boolean;
+  /** The last auction whose result was counted (so a reload doesn't count it twice). */
+  counted: string;
   book: Partial<Record<BotId, Notes>>;
 }
 
@@ -37,7 +39,7 @@ function newPid(): string {
 }
 
 function load(): Saved {
-  const base: Saved = { pid: "", name: "", lang: "", mute: false, voice: true, bots: 3, games: 0, wins: 0, best: 0, bargain: 0, seenHelp: false, book: {} };
+  const base: Saved = { pid: "", name: "", lang: "", mute: false, voice: true, bots: 3, games: 0, wins: 0, best: 0, bargain: 0, seenHelp: false, counted: "", book: {} };
   try { Object.assign(base, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { /* fresh start */ }
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(base.pid)) base.pid = newPid();
   if (!base.book || typeof base.book !== "object") base.book = {};

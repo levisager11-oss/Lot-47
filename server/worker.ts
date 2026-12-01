@@ -77,9 +77,15 @@ export class Room extends DurableObject<Env> {
     try { msg = JSON.parse(data); } catch { return; }
     const now = Date.now();
     const err = this.core.handle(pid, msg, now);
-    if (err) { ws.send(JSON.stringify({ t: "err", e: err })); return; }
-    if (msg.t === "leave") ws.close(1000, "left");
-    await this.sync(now);
+    if (err) ws.send(JSON.stringify({ t: "err", e: err }));
+    else if (msg.t === "leave") ws.close(1000, "left");
+    for (const out of this.core.kicked.splice(0)) {
+      for (const k of this.ctx.getWebSockets(out)) {
+        try { k.send(JSON.stringify({ t: "err", e: "kicked", fatal: true })); k.close(4002, "kicked"); } catch { /* gone already */ }
+      }
+    }
+    // Even a refused message may have let time pass (a hammer falling): send what changed.
+    if (!err || this.core.ev.length) await this.sync(now);
   }
 
   async webSocketClose(ws: WebSocket) { await this.gone(ws); }
@@ -116,7 +122,10 @@ export class Room extends DurableObject<Env> {
     const ev = core.flush();
     for (const ws of this.ctx.getWebSockets()) {
       const [pid] = this.ctx.getTags(ws);
-      try { ws.send(JSON.stringify({ t: "view", v: core.view(pid, ev, now) })); } catch { /* closing */ }
+      const v = core.view(pid, ev, now);
+      // Someone who is no longer in the room gets nothing more.
+      if (v.you < 0) continue;
+      try { ws.send(JSON.stringify({ t: "view", v })); } catch { /* closing */ }
     }
     await this.ctx.storage.put("s", core.s);
     const wake = core.wake(now);

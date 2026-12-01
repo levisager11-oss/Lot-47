@@ -6,7 +6,7 @@ import { factText, itemName, signed, t } from "./i18n";
 
 /** The difference between the room's clock and this device's. */
 export const clock = { skew: 0 };
-export const roomNow = () => Date.now() + clock.skew;
+export const roomNow = () => Date.now() + (Number.isFinite(clock.skew) ? clock.skew : 0);
 
 export const SEAT_COLORS = ["#e0603f", "#2fa697", "#e7b83a", "#a678d2", "#4f9fe6", "#8fbe52"];
 

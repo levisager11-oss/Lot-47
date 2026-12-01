@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import { FACT, ITEM, MAX_PLAYERS, MIN_PLAYERS, Reaction } from "../shared/data";
+import { FACT, ITEM, MAX_PLAYERS, MIN_PLAYERS, Reaction, START_CASH } from "../shared/data";
 import type { Ev } from "../shared/game";
 import type { ClientMsg, View } from "../shared/room";
 import { Auction } from "./auction";
@@ -56,7 +56,7 @@ function takeNotes(v: View) {
 }
 
 /** The auction is over: high scores, achievements, notes. */
-function finish(v: View, mode: Mode | null): boolean {
+function finish(v: View, mode: Mode | null, fresh: boolean): boolean {
   const g = v.game!;
   takeNotes(v);
   const me = g.me;
@@ -73,6 +73,9 @@ function finish(v: View, mode: Mode | null): boolean {
   if (st.lots >= 4) toki.achievement("collector");
   if (st.worth >= 1250) toki.achievement("tycoon");
   if (g.shown.some((l) => l.winner >= 0 && l.winner !== me && l.price > l.value && l.claims.some((c) => c.seat === me && c.lie && FACT[c.fact].pct > 0))) toki.achievement("silver-tongue");
+  // A lot bought with the very last coin.
+  let cash = START_CASH;
+  for (const l of mine) { if (l.price === cash) toki.achievement("all-in"); cash -= l.price; }
   if (won) {
     if (st.lies === 0 && st.truths >= 3) toki.achievement("honest");
     if (g.seats.length >= MAX_PLAYERS) toki.achievement("full-table");
@@ -80,7 +83,7 @@ function finish(v: View, mode: Mode | null): boolean {
     if (mode === "online" && people > 0) toki.achievement("with-friends");
     if (mode === "solo" && g.seats.length >= MAX_PLAYERS) toki.achievement("shark-tank");
   }
-  sound(won ? "win" : "lose");
+  if (fresh) sound(won ? "win" : "lose");
   return st.worth > before && before > 0;
 }
 
@@ -97,8 +100,10 @@ export function App() {
   const [, redraw] = useState(0);
   const conn = useRef<Conn | null>(null);
   const modeRef = useRef<Mode | null>(null);
-  const mem = useRef({ round: -1, bold: -1, soldN: 0, done: -1 });
+  const mem = useRef({ game: "", bold: -1, soldN: 0 });
+  const [lastCode, setLastCode] = useState("");
   const toastTimer = useRef(0);
+  const roomCode = useRef("");
 
   const leave = useCallback((msg = "") => {
     conn.current?.close();
@@ -117,10 +122,12 @@ export function App() {
   }, []);
 
   const onView = useCallback((v: View) => {
-    clock.skew = v.now - Date.now();
+    // A view is always a little late, so the freshest one tells the time best.
+    clock.skew = Math.max(clock.skew, v.now - Date.now());
     const g = v.game;
     const m = mem.current;
-    if (m.round !== v.round) { m.round = v.round; m.bold = -1; setFeed([]); setNewBest(false); }
+    const game = g ? g.id : `lobby:${v.round}`;
+    if (m.game !== game) { m.game = game; m.bold = -1; setFeed([]); setNewBest(false); }
     if (g) {
       const lines: FeedLine[] = [];
       for (const e of v.ev) {
@@ -158,18 +165,17 @@ export function App() {
           case "sold":
             sound("gavel");
             say(m.soldN++ % 3 === 2 ? "sold2" : "sold");
-            if (e.seat === g.me && g.seats[g.me]?.cash === 0) toki.achievement("all-in");
             break;
           case "passed": sound("passed"); say("passed"); break;
           case "reveal": if (e.i === 0) say("reveal"); break;
-          case "over":
-            if (m.done !== v.round) {
-              m.done = v.round;
-              say("winner");
-              setNewBest(finish(v, modeRef.current));
-            }
-            break;
+          case "over": say("winner"); break;
         }
+      }
+      // The result counts once per auction: also when the end was missed (the phone slept
+      // through it), and not again after a reload.
+      if (g.step === "over" && g.id && saved.counted !== g.id) {
+        save({ counted: g.id });
+        setNewBest(finish(v, modeRef.current, v.ev.some((e) => e.t === "over")));
       }
       if (lines.length) setFeed((f) => [...f, ...lines].slice(-4));
     }
@@ -179,6 +185,7 @@ export function App() {
   const enter = useCallback((m: Mode, start: () => Conn) => {
     conn.current?.close();
     setError(""); setFeed([]); setView(null); setLinked(true);
+    clock.skew = -Infinity;
     setMode(m);
     modeRef.current = m;
     warmVoice();
@@ -189,7 +196,11 @@ export function App() {
     view: onView,
     status: setLinked,
     error: (code: string, fatal: boolean) => {
-      if (fatal) leave(t(`err_${code}`) === `err_${code}` ? t("err_bad") : t(`err_${code}`));
+      if (fatal) {
+        // After a lost connection the room may still be there: keep its code at hand.
+        if (code === "lost" || code === "offline") setLastCode(roomCode.current);
+        leave(t(`err_${code}`) === `err_${code}` ? t("err_bad") : t(`err_${code}`));
+      }
       else if (code === "outbid") flash(t("err_outbid"));
       else if (code === "need_players") flash(t("err_need_players"));
     },
@@ -197,6 +208,7 @@ export function App() {
 
   const playSolo = () => { sound("lot"); enter("solo", () => solo(saved.bots, handlers())); };
   const playOnline = useCallback((code: string, create: boolean) => {
+    roomCode.current = code;
     enter("online", () => online(code, create, handlers()));
   }, [enter, handlers]);
 
@@ -207,9 +219,10 @@ export function App() {
   useEffect(() => {
     toki.onName((name) => { save({ name: name.slice(0, 16) }); redraw((n) => n + 1); });
     toki.onHost(() => { if (!modeRef.current) playOnline(randomCode(), true); });
+    // An invite link: go straight into the room (inside Toki, once it has said the player's name).
     const invite = inviteCode();
-    if (invite) playOnline(invite, false);
-    return () => conn.current?.close();
+    const go = invite ? window.setTimeout(() => { if (!modeRef.current) playOnline(invite, false); }, inToki ? 500 : 0) : 0;
+    return () => { clearTimeout(go); conn.current?.close(); };
   }, [playOnline]);
 
   const send = useCallback((msg: ClientMsg) => conn.current?.send(msg), []);
@@ -230,7 +243,7 @@ export function App() {
   if (!mode) {
     screen = (
       <Home
-        error={error} onSolo={playSolo}
+        error={error} code={lastCode} onSolo={playSolo}
         onCreate={() => playOnline(randomCode(), true)} onJoin={(c) => playOnline(c, false)}
         onHelp={() => setModal("help")} onBook={() => setModal("book")}
         onLang={setLang} onMute={toggleMute} onVoice={toggleVoice} redraw={() => redraw((n) => n + 1)}
@@ -260,10 +273,10 @@ export function App() {
 }
 
 function Home(p: {
-  error: string; onSolo: () => void; onCreate: () => void; onJoin: (code: string) => void;
+  error: string; code: string; onSolo: () => void; onCreate: () => void; onJoin: (code: string) => void;
   onHelp: () => void; onBook: () => void; onLang: () => void; onMute: () => void; onVoice: () => void; redraw: () => void;
 }) {
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(p.code);
   const tokiName = inToki && !!(window as unknown as { toki?: { name?: string | null } }).toki?.name;
   const okCode = /^[A-Z0-9]{4,8}$/.test(code);
   const bots = (d: number) => { save({ bots: Math.min(5, Math.max(2, saved.bots + d)) }); p.redraw(); };

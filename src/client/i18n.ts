@@ -68,6 +68,7 @@ const en = {
   nothingYet: "Nothing yet",
   e_bid: "{p} bids {n}",
   e_jump: "{p} jumps to {n}!",
+  quote: "“{f}”",
   e_claim: "{p}: “{f}”",
   e_sold: "Lot {no} goes to {p} for {n}",
   e_passed: "Lot {no} finds no buyer",
@@ -109,6 +110,7 @@ const en = {
   bookTitle: "Bidders' notebook",
   bookIntro: "What you have seen of the computer bidders so far. Every one of them has a habit that gives them away.",
   bookGames: "{n} auctions together",
+  bookGames1: "1 auction together",
   bookNone: "You haven't met yet.",
   bookSaid: "What they said",
   bookSaidLine: "{t} true · {l} lies",
@@ -122,6 +124,7 @@ const en = {
   err_lost: "The connection to the room was lost.",
   err_replaced: "You opened this room in another tab.",
   err_closed: "The room was closed.",
+  err_kicked: "The host removed you from the room.",
   err_need_players: "An auction needs at least 3 bidders.",
   err_outbid: "Someone was faster.",
   err_bad: "That didn't work.",
@@ -296,6 +299,7 @@ const de: Record<Key, string> = {
   nothingYet: "Noch nichts",
   e_bid: "{p} bietet {n}",
   e_jump: "{p} springt auf {n}!",
+  quote: "„{f}“",
   e_claim: "{p}: „{f}“",
   e_sold: "Los {no} geht für {n} an {p}",
   e_passed: "Los {no} findet keinen Käufer",
@@ -337,6 +341,7 @@ const de: Record<Key, string> = {
   bookTitle: "Notizbuch der Bieter",
   bookIntro: "Was du bisher von den Computer-Bietern gesehen hast. Jeder hat eine Angewohnheit, die ihn verrät.",
   bookGames: "{n} Auktionen zusammen",
+  bookGames1: "1 Auktion zusammen",
   bookNone: "Ihr seid euch noch nicht begegnet.",
   bookSaid: "Was sie behauptet haben",
   bookSaidLine: "{t} wahr · {l} gelogen",
@@ -350,6 +355,7 @@ const de: Record<Key, string> = {
   err_lost: "Die Verbindung zum Raum ist abgebrochen.",
   err_replaced: "Du hast diesen Raum in einem anderen Tab geöffnet.",
   err_closed: "Der Raum wurde geschlossen.",
+  err_kicked: "Der Gastgeber hat dich aus dem Raum entfernt.",
   err_need_players: "Eine Auktion braucht mindestens 3 Bieter.",
   err_outbid: "Jemand war schneller.",
   err_bad: "Das hat nicht geklappt.",
@@ -469,6 +475,9 @@ const under = (id: string) => id.replace(/-/g, "_");
 export const itemName = (id: string) => t(`i_${under(id)}`);
 /** A fact in words. Soft things are moth-eaten instead of cracked. */
 export const factText = (id: string, soft = false) => t(`f_${under(id)}${soft && id === "state-crack" ? "_soft" : ""}`);
+
+/** A fact as something somebody said, in the language's own quotation marks. */
+export const quoted = (id: string, soft = false) => t("quote", { f: factText(id, soft) });
 
 /** Coins with a sign: +65 or −40. */
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0");

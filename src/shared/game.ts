@@ -61,7 +61,8 @@ export const SOLD_MS = 3800;
 export const PASSED_MS = 2600;
 export const REVEAL_MS = 7000;
 const REACT_GAP_MS = 1200;
-const MAX_REACTS = 24;
+/** How many faces per seat are remembered for the reveal. */
+const MAX_REACTS = 5;
 
 export function rng(seed: number): () => number {
   let a = seed >>> 0;
@@ -178,7 +179,7 @@ export function react(g: Game, seat: number, r: Reaction, now: number): Result {
   if (now - g.lastReact[seat] < REACT_GAP_MS) return fail("slow_down");
   g.lastReact[seat] = now;
   const l = lot(g);
-  if (l.reacts.length < MAX_REACTS) l.reacts.push({ seat, r });
+  if (l.reacts.filter((x) => x.seat === seat).length < MAX_REACTS) l.reacts.push({ seat, r });
   return { ok: true, ev: [{ t: "react", seat, r }] };
 }
 

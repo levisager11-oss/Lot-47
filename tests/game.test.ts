@@ -130,6 +130,11 @@ describe("claims and reactions", () => {
     expect(react(g, 0, "wow", 5100).ok).toBe(false);
     expect(react(g, 0, "wow", 7000).ok).toBe(true);
     expect(react(g, 0, "nope" as never, 9000).ok).toBe(false);
+    // One clown can't crowd the others' faces out of the record.
+    for (let i = 0; i < 20; i++) react(g, 0, "laugh", 20000 + i * 2000);
+    expect(react(g, 1, "hmm", 90000).ok).toBe(true);
+    expect(lot(g).reacts.filter((r) => r.seat === 0).length).toBe(5);
+    expect(lot(g).reacts.some((r) => r.seat === 1)).toBe(true);
   });
 });
 
