@@ -6,7 +6,7 @@ import { Auction } from "./auction";
 import { Results, Reveal } from "./ending";
 import { factText, lang, t } from "./i18n";
 import { Help, Notebook } from "./modals";
-import { Conn, online, randomCode, solo } from "./net";
+import { Conn, Handlers, online, randomCode, solo } from "./net";
 import { Coins, Icon, Paddle, clock, seatName } from "./parts";
 import { hush, say, sound, warmVoice } from "./sound";
 import { Notes, save, saved } from "./store";
@@ -87,7 +87,7 @@ function finish(v: View, mode: Mode | null, fresh: boolean): boolean {
   return st.worth > before && before > 0;
 }
 
-export function App() {
+export function App({ record }: { record?: (h: Handlers) => Conn } = {}) {
   const [view, setView] = useState<View | null>(null);
   const [mode, setMode] = useState<Mode | null>(null);
   const [linked, setLinked] = useState(true);
@@ -223,6 +223,9 @@ export function App() {
     roomCode.current = code;
     enter("online", () => online(code, create, handlers()));
   }, [enter, handlers]);
+
+  // Recording mode: a scene that plays itself takes the place of a room.
+  useEffect(() => { if (record) enter("solo", () => record(handlers())); }, []);
 
   // Someone new who comes into a room reads the rules while waiting there.
   const inLobby = mode === "online" && view?.phase === "lobby";
