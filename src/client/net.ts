@@ -6,6 +6,8 @@ import { saved } from "./store";
 export interface Conn {
   send(msg: ClientMsg): void;
   close(): void;
+  /** Stops the clock while the player reads the rules (alone only; online, the others play on). */
+  hold?(on: boolean): void;
 }
 export interface Handlers {
   view(v: View): void;
@@ -84,9 +86,10 @@ export function solo(bots: number, h: Handlers): Conn {
     if (wake) timer = window.setTimeout(() => { core.tick(Date.now()); sync(); }, wake - now);
   };
   // The auction waits while the game isn't on screen.
+  let held = false;
   const seen = () => {
     if (closed) return;
-    if (document.hidden) core.pause(Date.now()); else core.resume(Date.now());
+    if (document.hidden || held) core.pause(Date.now()); else core.resume(Date.now());
     sync();
   };
   document.addEventListener("visibilitychange", seen);
@@ -102,5 +105,6 @@ export function solo(bots: number, h: Handlers): Conn {
       else sync();
     },
     close() { closed = true; clearTimeout(timer); document.removeEventListener("visibilitychange", seen); },
+    hold(on) { held = on; seen(); },
   };
 }

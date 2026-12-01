@@ -3,8 +3,8 @@
   "slug": "lot-47",
   "description": "An auction where everyone knows something different. Strange items go under the hammer, and each bidder is told one secret about what a lot is really worth. Bid live, bluff, and watch who gets nervous. At the end every lot is laid open and the biggest fortune wins. Play online with 3 to 6 friends, or alone against six computer bidders, each with a tell to learn.",
   "description_de": "Eine Auktion, bei der jeder etwas anderes weiss. Seltsame Stücke kommen unter den Hammer, und jeder Bieter erfährt ein Geheimnis darüber, was ein Los wirklich wert ist. Biete live, bluffe und beobachte, wer nervös wird. Am Schluss wird jedes Los aufgedeckt, und das grösste Vermögen gewinnt. Spiele online mit 3 bis 6 Freunden oder allein gegen sechs Computer-Bieter, von denen jeder eine verräterische Angewohnheit hat.",
-  "controls": "Tap or click a bid button to raise. Tap \"Say something\" to tell the table a clue (true or made up), and the faces to react.",
-  "controls_de": "Tippe oder klicke auf einen Gebots-Knopf, um zu erhöhen. Mit „Etwas behaupten“ erzählst du dem Tisch einen Hinweis (wahr oder erfunden), mit den Gesichtern reagierst du.",
+  "controls": "Tap or click a bid button to raise (on a keyboard: 1, 2, 3). Tap \"Say something\" to tell the table a clue, true or made up, and the faces to react.",
+  "controls_de": "Tippe oder klicke auf einen Gebots-Knopf, um zu erhöhen (auf der Tastatur: 1, 2, 3). Mit „Etwas behaupten“ erzählst du dem Tisch einen Hinweis, wahr oder erfunden, mit den Gesichtern reagierst du.",
   "category": "strategy",
   "engine": "Preact",
   "version": "1.0",
@@ -17,10 +17,10 @@
   ],
   "cover_image": "cover.jpg",
   "screenshots": [
-    "shots/1.png",
-    "shots/2.png",
-    "shots/3.png",
-    "shots/4.png"
+    "shots/1.webp",
+    "shots/2.webp",
+    "shots/3.webp",
+    "shots/4.webp"
   ],
   "score_order": "high",
   "score_format": "points",

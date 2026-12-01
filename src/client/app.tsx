@@ -104,6 +104,7 @@ export function App() {
   const [lastCode, setLastCode] = useState("");
   const toastTimer = useRef(0);
   const roomCode = useRef("");
+  const after = useRef<(() => void) | null>(null);
 
   const leave = useCallback((msg = "") => {
     conn.current?.close();
@@ -206,11 +207,26 @@ export function App() {
     },
   }), [onView, leave, flash]);
 
-  const playSolo = () => { sound("lot"); enter("solo", () => solo(saved.bots, handlers())); };
+  const startSolo = () => { sound("lot"); enter("solo", () => solo(saved.bots, handlers())); };
+  // The very first time, the rules come first.
+  const playSolo = () => { if (saved.seenHelp) startSolo(); else { after.current = startSolo; setModal("help"); } };
+  const closeHelp = () => {
+    save({ seenHelp: true });
+    setModal("");
+    conn.current?.hold?.(false);
+    const next = after.current;
+    after.current = null;
+    next?.();
+  };
+  const openHelp = () => { conn.current?.hold?.(true); setModal("help"); };
   const playOnline = useCallback((code: string, create: boolean) => {
     roomCode.current = code;
     enter("online", () => online(code, create, handlers()));
   }, [enter, handlers]);
+
+  // Someone new who comes into a room reads the rules while waiting there.
+  const inLobby = mode === "online" && view?.phase === "lobby";
+  useEffect(() => { if (inLobby && !saved.seenHelp) setModal("help"); }, [inLobby]);
 
   // Tell Toki about the room, so friends can be invited into it.
   const code = mode === "online" && view ? view.code : null;
@@ -234,7 +250,7 @@ export function App() {
   const tools = (
     <>
       <button class="icon-btn" onClick={toggleMute} aria-label={t("sound")} aria-pressed={!saved.mute}><Icon name={saved.mute ? "mute" : "sound"} /></button>
-      <button class="icon-btn" onClick={() => setModal("help")} aria-label={t("howTo")}><Icon name="help" /></button>
+      <button class="icon-btn" onClick={openHelp} aria-label={t("howTo")}><Icon name="help" /></button>
       <button class="icon-btn" onClick={() => leave()} aria-label={t("leave")}><Icon name="leave" /></button>
     </>
   );
@@ -245,7 +261,7 @@ export function App() {
       <Home
         error={error} code={lastCode} onSolo={playSolo}
         onCreate={() => playOnline(randomCode(), true)} onJoin={(c) => playOnline(c, false)}
-        onHelp={() => setModal("help")} onBook={() => setModal("book")}
+        onHelp={openHelp} onBook={() => setModal("book")}
         onLang={setLang} onMute={toggleMute} onVoice={toggleVoice} redraw={() => redraw((n) => n + 1)}
       />
     );
@@ -266,7 +282,7 @@ export function App() {
       {screen}
       {mode && view && !linked && <div class="banner">{t("reconnecting")}</div>}
       {toast && <div class="toast">{toast}</div>}
-      {modal === "help" && <Help onClose={() => { save({ seenHelp: true }); setModal(""); }} />}
+      {modal === "help" && <Help onClose={closeHelp} />}
       {modal === "book" && <Notebook onClose={() => setModal("")} />}
     </div>
   );

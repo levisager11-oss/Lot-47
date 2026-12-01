@@ -13,6 +13,7 @@ export function Help({ onClose }: { onClose: () => void }) {
       <ol class="rules">
         {["goal", "lots", "clue", "bid", "say", "end", "last"].map((k) => <li key={k}>{t(`h_${k}`)}</li>)}
       </ol>
+      <button class="btn primary" onClick={onClose}>{t("gotIt")}</button>
       <h3>{t("h_facts")}</h3>
       <p class="hint">{t("h_factsSub")}</p>
       <div class="fact-table">

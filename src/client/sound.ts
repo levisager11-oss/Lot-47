@@ -73,35 +73,65 @@ export function sound(name: Sound) {
 export const LINES = ["welcome", "next", "lot47", "open", "once", "twice", "sold", "sold2", "passed", "more", "bold", "reveal", "winner", "bargain", "ohdear"] as const;
 export type Line = (typeof LINES)[number];
 
-const clips = new Map<string, HTMLAudioElement>();
-let speaking: HTMLAudioElement | null = null;
+const clips = new Map<string, AudioBuffer | "loading">();
+let speaking: AudioBufferSourceNode | null = null;
+let wanted = "";
 
-function clip(line: Line): HTMLAudioElement {
-  const url = `./voice/${lang()}/${line}.mp3`;
-  let a = clips.get(url);
-  if (!a) { a = new Audio(url); a.preload = "auto"; clips.set(url, a); }
-  return a;
+const clipUrl = (line: Line) => `./voice/${lang()}/${line}.mp3`;
+
+async function fetchClip(url: string): Promise<AudioBuffer | null> {
+  const have = clips.get(url);
+  if (have && have !== "loading") return have;
+  if (have === "loading" || !ctx) return null;
+  clips.set(url, "loading");
+  try {
+    const data = await (await fetch(url)).arrayBuffer();
+    const buf = await ctx.decodeAudioData(data);
+    clips.set(url, buf);
+    return buf;
+  } catch {
+    clips.delete(url);
+    return null;
+  }
 }
 
-/** Fetches the lines ahead of time, so the auctioneer isn't late. */
+/** Fetches the lines ahead of time, so the auctioneer isn't late. Call it from a tap or click. */
 export function warmVoice() {
-  if (saved.mute || !saved.voice) return;
-  for (const l of LINES) clip(l).load();
+  if (!audio() || saved.mute || !saved.voice) return;
+  for (const l of LINES) void fetchClip(clipUrl(l));
+}
+
+function play(buf: AudioBuffer) {
+  if (!ctx) return;
+  hush();
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buf;
+  g.gain.value = 0.9;
+  src.connect(g).connect(ctx.destination);
+  src.onended = () => { if (speaking === src) speaking = null; };
+  src.start();
+  speaking = src;
 }
 
 /** The auctioneer says a line. He never talks over himself: a new line cuts the old one off. */
 export function say(line: Line) {
-  if (saved.mute || !saved.voice) return;
-  try {
-    if (speaking) { speaking.pause(); speaking.currentTime = 0; }
-    const a = clip(line);
-    a.volume = 0.9;
-    speaking = a;
-    void a.play().catch(() => { /* not allowed before the first tap */ });
-  } catch { /* no sound on this device */ }
+  if (saved.mute || !saved.voice || !audio()) return;
+  const url = clipUrl(line);
+  const have = clips.get(url);
+  if (have && have !== "loading") { play(have); return; }
+  // Not fetched yet: say it when it arrives, unless it is old news by then.
+  wanted = url;
+  const asked = Date.now();
+  void fetchClip(url).then((buf) => { if (buf && wanted === url && Date.now() - asked < 1200 && !saved.mute && saved.voice) play(buf); });
 }
 
 export function hush() {
-  try { if (speaking) { speaking.pause(); speaking.currentTime = 0; } } catch { /* nothing playing */ }
+  wanted = "";
+  try { speaking?.stop(); } catch { /* nothing playing */ }
   speaking = null;
+}
+
+// Phones keep sound off until the first tap: wake it then.
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", () => { if (!saved.mute) audio(); }, { capture: true, passive: true });
 }

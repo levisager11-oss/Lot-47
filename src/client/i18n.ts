@@ -138,6 +138,8 @@ const en = {
   h_last: "The last lot is always Lot 47, the showpiece. Keep some coins for it.",
   h_facts: "What the facts are worth",
   h_factsSub: "Shares of the estimate. They are the same in every auction.",
+  gotIt: "Got it",
+  keys: "Keys 1, 2, 3",
 
   kind_age: "Age", kind_state: "Condition", kind_past: "History", kind_maker: "Maker", kind_stuff: "Material", kind_buzz: "Rumours",
 
@@ -369,6 +371,8 @@ const de: Record<Key, string> = {
   h_last: "Das letzte Los ist immer Los 47, das Prunkstück. Heb dir ein paar Münzen dafür auf.",
   h_facts: "Was die Tatsachen wert sind",
   h_factsSub: "Anteile am Schätzwert. Sie sind in jeder Auktion gleich.",
+  gotIt: "Alles klar",
+  keys: "Tasten 1, 2, 3",
 
   kind_age: "Alter", kind_state: "Zustand", kind_past: "Herkunft", kind_maker: "Hersteller", kind_stuff: "Material", kind_buzz: "Gerüchte",
 

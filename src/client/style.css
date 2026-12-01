@@ -505,6 +505,7 @@ input { min-height: 44px; border-radius: 10px; border: 1.5px solid var(--line); 
 .sheet .icon-btn:hover { color: var(--ink); background: #0000000f; }
 .sheet-body { overflow: auto; padding: 0 18px 18px; display: flex; flex-direction: column; gap: 10px; user-select: text; -webkit-user-select: text; }
 .sheet .hint, .sheet .muted { color: var(--ink-soft); }
+.sheet-body > .btn.primary { align-self: flex-start; min-width: 140px; flex: none; }
 .sheet h3 { font-family: var(--f-d); font-weight: 900; font-size: 1.1em; }
 .say-list { display: flex; flex-direction: column; gap: 6px; }
 .say-opt { justify-content: flex-start; text-align: left; background: #fff8; color: var(--ink); border-color: var(--paper-line); box-shadow: 0 2px 0 #0002; font-style: italic; font-weight: 700; }

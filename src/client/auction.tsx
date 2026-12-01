@@ -63,6 +63,20 @@ export function Auction({ v, send, feed, shown, tools }: {
   const allIn = cash >= g.min && cash < g.min + 5 * lot.raise && !raises.includes(cash) ? cash : 0;
   const bid = (amount: number) => { setPending(true); send({ t: "bid", lot: g.idx, amount }); setTimeout(() => setPending(false), 700); };
 
+  // On a keyboard, 1, 2 and 3 are the bid buttons.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
+  keys.current = (e) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || saying || !canBid) return;
+    if (document.querySelector(".veil") || (e.target as HTMLElement | null)?.closest?.("input")) return;
+    const n = raises[["1", "2", "3"].indexOf(e.key)];
+    if (n) bid(n);
+  };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => keys.current(e);
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
+
   const myClaim = lot.claims.find((c) => c.seat === me);
   const canSay = me >= 0 && !!lot.clue && !myClaim && (g.step === "intro" || g.step === "bid") && !v.paused;
   const known = lot.est + lot.pub.reduce((n, f) => n + effect(lot.est, f), 0) + (lot.clue ? effect(lot.est, lot.clue) : 0);
