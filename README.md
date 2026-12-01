@@ -55,6 +55,15 @@ in one painted style on cream paper. `tools/pictures.py` cuts them to size and t
 white, so the game can lay them over its own paper. The auctioneer's lines (15 in English, 15 in
 German) were made with ElevenLabs voices.
 
+## Recording mode
+
+For the promo videos made by toki-clips, `?record=1&scene=<0-4>&seed=<number>` shows a scene that
+plays itself: the computer bidders plus a scripted player, twice as fast as a normal auction,
+without sound, saved games or high scores. The same seed always gives the same scene. The scenes
+are the end of an auction (0), a bidding war (1), a bluff (2), Lot 47 (3) and the reveal (4).
+The code is in `src/client/record.ts` and `src/client/selfplay.ts` and is only loaded with
+`record=1`; nothing changes for players.
+
 ## Toki
 
 - High scores: the fortune at the end of an auction goes to the main list, the best single bargain
