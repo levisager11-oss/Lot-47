@@ -51,15 +51,16 @@ export type Ev =
   | { t: "reveal"; i: number }
   | { t: "over" };
 
-export const INTRO_MS = 5500;
-export const FIRST_INTRO_MS = 7500;
+// The pace: unhurried. Time to read the clue, to think, and to watch the others.
+export const INTRO_MS = 9000;
+export const FIRST_INTRO_MS = 12000;
 /** Without any bid, the lot is passed after this long. */
-export const OPEN_MS = 10000;
-export const WINDOW_MS = 7500;
-export const WINDOW_MIN_MS = 4500;
-export const SOLD_MS = 3800;
-export const PASSED_MS = 2600;
-export const REVEAL_MS = 7000;
+export const OPEN_MS = 15000;
+export const WINDOW_MS = 11000;
+export const WINDOW_MIN_MS = 8000;
+export const SOLD_MS = 5000;
+export const PASSED_MS = 3500;
+export const REVEAL_MS = 11000;
 const REACT_GAP_MS = 1200;
 /** How many faces per seat are remembered for the reveal. */
 const MAX_REACTS = 5;
@@ -84,7 +85,7 @@ function shuffle<T>(list: T[], rand: () => number): T[] {
   return a;
 }
 
-export const lotCount = (seats: number) => (seats <= 4 ? 10 : seats === 5 ? 11 : 12);
+export const lotCount = (seats: number) => (seats <= 4 ? 8 : seats === 5 ? 9 : 10);
 
 export function newGame(seats: number, seed: number, now: number): Game {
   const rand = rng(seed);
@@ -155,7 +156,7 @@ export function bid(g: Game, seat: number, amount: number, now: number): Result 
   g.bidCount++;
   if (!g.bidders.includes(seat)) g.bidders.push(seat);
   // The hammer waits a little less each time, so a lot can't drag on.
-  g.window = Math.max(WINDOW_MIN_MS, WINDOW_MS - 350 * (g.bidCount - 1));
+  g.window = Math.max(WINDOW_MIN_MS, WINDOW_MS - 300 * (g.bidCount - 1));
   g.stepAt = now;
   g.deadline = now + g.window;
   return { ok: true, ev: [{ t: "bid", seat, amount, jump }] };

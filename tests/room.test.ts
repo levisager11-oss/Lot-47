@@ -211,8 +211,8 @@ describe("whole auctions", () => {
       expect(o.winner.length).toBeGreaterThanOrEqual(1);
       for (const c of o.game.cash) expect(c).toBeGreaterThanOrEqual(0);
       // About ten minutes: never much longer.
-      expect(o.ms).toBeLessThan(13 * 60000);
-      expect(o.ms).toBeGreaterThan(3 * 60000);
+      expect(o.ms).toBeLessThan(16 * 60000);
+      expect(o.ms).toBeGreaterThan(5 * 60000);
       expect(Number.isInteger(o.ms)).toBe(true);
     }
   });

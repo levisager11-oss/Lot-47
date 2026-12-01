@@ -7,13 +7,12 @@
   "controls_de": "Tippe oder klicke auf einen Gebots-Knopf, um zu erhöhen (auf der Tastatur: 1, 2, 3). Mit „Etwas behaupten“ erzählst du dem Tisch einen Hinweis, wahr oder erfunden, mit den Gesichtern reagierst du.",
   "category": "strategy",
   "engine": "Preact",
-  "version": "1.0",
-  "update_title": "The auction opens",
+  "version": "1.0.1",
+  "update_title": "A calmer auction",
   "notes": [
-    "Lot 47 is here: an auction where everyone knows something different",
-    "Play alone against six computer bidders, each with a tell you can learn",
-    "Play online with 3 to 6 friends in one room",
-    "42 strange items, an auctioneer with a voice, and a notebook for what you find out about your rivals"
+    "More time to read your clue before the bidding opens",
+    "The hammer falls more slowly, and the computer bidders take their time",
+    "An auction now has 8 to 10 lots and still takes about ten minutes"
   ],
   "cover_image": "cover.jpg",
   "screenshots": [
@@ -71,8 +70,8 @@
       "id": "collector",
       "name": "Collector",
       "name_de": "Sammler",
-      "description": "Own 4 lots or more at the end of an auction.",
-      "description_de": "Besitze am Ende einer Auktion 4 oder mehr Lose.",
+      "description": "Own 3 lots or more at the end of an auction.",
+      "description_de": "Besitze am Ende einer Auktion 3 oder mehr Lose.",
       "icon": "🖼️"
     },
     {

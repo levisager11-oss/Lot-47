@@ -74,8 +74,8 @@ export function think(id: BotId, g: Game, seat: number, now: number, rand: () =>
     lot: g.idx, noise: round5(share(rand, -0.05, 0.05) * l.est), shill: 0, chased: false,
     claimAt: 0, claim: "", tellAt: 0, tell: "", bidAt: 0, seen: -1, sweatAt: 0, sweated: false, laughed: false,
   };
-  const say = (fact: string) => { m.claim = fact; m.claimAt = now + between(rand, 1800, 7000); };
-  const show = (r: Reaction) => { m.tell = r; m.tellAt = now + between(rand, 1200, 4200); };
+  const say = (fact: string) => { m.claim = fact; m.claimAt = now + between(rand, 3000, 11000); };
+  const show = (r: Reaction) => { m.tell = r; m.tellAt = now + between(rand, 2000, 7000); };
   if (!clue) return m;
   switch (id) {
     case "finch":
@@ -88,7 +88,7 @@ export function think(id: BotId, g: Game, seat: number, now: number, rand: () =>
       // Talks a good lot down, and can't quite hide her smirk when she does.
       if (good && rand() < 0.75) {
         say(lie(clue, -1, rand));
-        if (rand() < 0.85) { m.tell = "smirk"; m.tellAt = m.claimAt + between(rand, 300, 1200); }
+        if (rand() < 0.85) { m.tell = "smirk"; m.tellAt = m.claimAt + between(rand, 500, 1800); }
       } else if (!good && rand() < 0.5) say(clue);
       else if (rand() < 0.06) show("smirk");
       break;
@@ -137,18 +137,18 @@ function delay(id: BotId, g: Game, seat: number, m: Mind, rand: () => number): n
   const pct = clue ? FACT[clue].pct : 0;
   // Before the first bid the hammer waits longer; nobody plans around that.
   const w = Math.min(g.deadline - g.stepAt, g.window);
-  const late = Math.max(600, w - between(rand, 900, 1700));
+  const late = Math.max(600, w - between(rand, 1300, 2600));
   let d: number;
   switch (id) {
-    case "finch": d = between(rand, 1200, 2600); break;
+    case "finch": d = between(rand, 2600, 5200); break;
     case "vex": d = late; break;
-    case "dot": d = between(rand, 500, 1300); break;
-    case "moth": d = m.shill ? between(rand, 600, 1400) : pct > 0 ? Math.round(w * share(rand, 0.6, 0.8)) : between(rand, 1500, 3000); break;
-    case "brine": d = between(rand, 800, 2100); break;
+    case "dot": d = between(rand, 1500, 3200); break;
+    case "moth": d = m.shill ? between(rand, 1600, 3200) : pct > 0 ? Math.round(w * share(rand, 0.6, 0.8)) : between(rand, 3000, 5500); break;
+    case "brine": d = between(rand, 2000, 4500); break;
     // Fast when she likes the lot, slow when she doesn't.
-    case "zero": d = pct > 0 ? between(rand, 400, 900) : between(rand, 2800, 4000); break;
+    case "zero": d = pct > 0 ? between(rand, 1200, 2200) : between(rand, 5000, 7000); break;
   }
-  return Math.min(d, Math.max(400, w - 600));
+  return Math.min(d, Math.max(400, w - 800));
 }
 
 /** Something on the table changed: plan when to look at the price again. */
@@ -161,7 +161,7 @@ export function plan(id: BotId, g: Game, seat: number, m: Mind, now: number, ran
     m.bidAt = 0;
     // Moth gets nervous when nobody takes a bad lot off his hands.
     const clue = clueOf(lot(g), seat);
-    if (id === "moth" && !m.sweated && clue && FACT[clue].pct < 0) m.sweatAt = now + between(rand, 2200, 3200);
+    if (id === "moth" && !m.sweated && clue && FACT[clue].pct < 0) m.sweatAt = now + between(rand, 3500, 5500);
     return;
   }
   m.bidAt = now + delay(id, g, seat, m, rand);

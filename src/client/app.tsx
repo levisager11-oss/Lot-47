@@ -70,7 +70,7 @@ function finish(v: View, mode: Mode | null, fresh: boolean): boolean {
   if (mine.some((l) => l.price >= 100 && l.price >= 2 * l.value)) toki.achievement("lemon");
   const last = g.shown[g.shown.length - 1];
   if (last && last.winner === me && last.value > last.price) toki.achievement("lot-47");
-  if (st.lots >= 4) toki.achievement("collector");
+  if (st.lots >= 3) toki.achievement("collector");
   if (st.worth >= 1250) toki.achievement("tycoon");
   if (g.shown.some((l) => l.winner >= 0 && l.winner !== me && l.price > l.value && l.claims.some((c) => c.seat === me && c.lie && FACT[c.fact].pct > 0))) toki.achievement("silver-tongue");
   // A lot bought with the very last coin.

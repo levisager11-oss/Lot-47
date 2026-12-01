@@ -86,7 +86,7 @@ describe("bidding", () => {
     const w2 = g.deadline - 2000;
     expect(w2).toBeLessThan(w1);
     for (let i = 0; i < 30 && minBid(g) <= START_CASH; i++) bid(g, i % 2, minBid(g), 3000 + i);
-    expect(g.window).toBeGreaterThanOrEqual(4500);
+    expect(g.window).toBeGreaterThanOrEqual(8000);
   });
   it("sells to the leader, who pays", () => {
     const g = open();

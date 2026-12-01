@@ -52,8 +52,8 @@ describe("balance", () => {
         }
       }
       expect(r.unsold).toBeLessThan(6);
-      expect(r.minutes).toBeGreaterThan(5);
-      expect(r.minutes).toBeLessThan(11);
+      expect(r.minutes).toBeGreaterThan(7);
+      expect(r.minutes).toBeLessThan(13);
     }
   });
   it("rewards careful bidding and punishes greed", () => {

@@ -41,7 +41,7 @@ export function play(bots: number, seed: number, strategy: Strategy = never): Ou
     // The person answers a new price after about a second.
     if (g.step === "bid" && g.leader !== seat && seen !== g.bidCount * 100 + g.idx) {
       seen = g.bidCount * 100 + g.idx;
-      meAt = now + 700 + Math.floor(rand() * 900);
+      meAt = now + 2000 + Math.floor(rand() * 2500);
     }
     const wake = core.wake(now);
     if (!wake) throw new Error("the auction stopped");
