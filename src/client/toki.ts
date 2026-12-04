@@ -5,6 +5,7 @@ import { saved, save } from "./store";
 interface TokiApi {
   score?(n: number, board?: string): void;
   achievement?(id: string): void;
+  event?(name: string): void;
   room?(code: string | null): void;
   onHost?(fn: () => void): void;
   onName?(fn: (name: string) => void): void;
@@ -16,6 +17,7 @@ export const inToki = window.parent !== window;
 
 export const toki = {
   achievement(id: string) { api()?.achievement?.(id); },
+  event(name: string) { api()?.event?.(name); },
   room(code: string | null) { api()?.room?.(code); },
   onHost(fn: () => void) { api()?.onHost?.(fn); },
   onName(fn: (name: string) => void) { api()?.onName?.(fn); },

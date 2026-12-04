@@ -65,6 +65,7 @@ function finish(v: View, mode: Mode | null, fresh: boolean): boolean {
   const won = g.winners.includes(me);
   const before = saved.best;
   toki.finished(st.worth, st.best, won);
+  toki.event(won ? "won" : "lost");
   const mine = g.shown.filter((l) => l.winner === me);
   if (mine.some((l) => l.value >= 100 && l.value >= 2 * l.price)) toki.achievement("bargain");
   if (mine.some((l) => l.price >= 100 && l.price >= 2 * l.value)) toki.achievement("lemon");
@@ -136,6 +137,8 @@ export function App({ record }: { record?: (h: Handlers) => Conn } = {}) {
         if (text) lines.push({ id: ++lineId, text, seat: "seat" in e ? e.seat : -1 });
         switch (e.t) {
           case "lot":
+            if (e.i === 0) toki.event("auction-started");
+            if (e.i === g.count - 1) toki.event("lot-47");
             sound("lot");
             say(e.i === 0 ? "welcome" : e.i === g.count - 1 ? "lot47" : "next");
             break;
