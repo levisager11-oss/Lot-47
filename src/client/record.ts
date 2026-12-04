@@ -119,7 +119,7 @@ export async function record(params: URLSearchParams, mount: (start: (h: Handler
 
   // Nothing of a recorded auction is kept or sent anywhere: no saved game, no high score.
   Storage.prototype.setItem = () => {};
-  Object.assign(toki, { finished() {}, achievement() {}, room() {}, onHost() {}, onName() {} });
+  Object.assign(toki, { finished() {}, achievement() {}, event() {}, room() {}, onHost() {}, onName() {} });
   Object.assign(saved, { name: "Mia", lang: "en", mute: true, voice: false, seenHelp: true, games: 0, wins: 0, best: 0, book: {} });
   document.documentElement.lang = "en";
   document.head.appendChild(document.createElement("style")).textContent = CSS;
