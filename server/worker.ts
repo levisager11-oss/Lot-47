@@ -43,6 +43,8 @@ export class Room extends DurableObject<Env> {
     const pid = url.searchParams.get("pid") ?? "";
     const name = url.searchParams.get("name") ?? "";
     const create = url.searchParams.get("create") === "1";
+    // What the player's game knows; games from before 2.0 don't say (classic auctions only).
+    const v = Number(url.searchParams.get("v")) || 1;
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     const refuse = (e: string) => {
@@ -58,7 +60,7 @@ export class Room extends DurableObject<Env> {
       if (!create) return refuse("no_room");
       this.core = new RoomCore(newRoom(code, now));
     }
-    const err = this.core.join(pid, name, now);
+    const err = this.core.join(pid, name, now, v);
     if (err) return refuse(err);
     this.core.tick(now);
     // One connection per player: a new tab takes over.

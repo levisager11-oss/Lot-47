@@ -1,18 +1,22 @@
 {
   "title": "Lot 47",
   "slug": "lot-47",
-  "description": "An auction where everyone knows something different. Strange items go under the hammer, and each bidder is told one secret about what a lot is really worth. Bid live, bluff, and watch who gets nervous. At the end every lot is laid open and the biggest fortune wins. Play online with 3 to 6 friends, or alone against six computer bidders, each with a tell to learn.",
-  "description_de": "Eine Auktion, bei der jeder etwas anderes weiss. Seltsame Stücke kommen unter den Hammer, und jeder Bieter erfährt ein Geheimnis darüber, was ein Los wirklich wert ist. Biete live, bluffe und beobachte, wer nervös wird. Am Schluss wird jedes Los aufgedeckt, und das grösste Vermögen gewinnt. Spiele online mit 3 bis 6 Freunden oder allein gegen sechs Computer-Bieter, von denen jeder eine verräterische Angewohnheit hat.",
-  "controls": "Tap or click a bid button to raise (on a keyboard: 1, 2, 3). Tap \"Say something\" to tell the table a clue, true or made up, and the faces to react.",
-  "controls_de": "Tippe oder klicke auf einen Gebots-Knopf, um zu erhöhen (auf der Tastatur: 1, 2, 3). Mit „Etwas behaupten“ erzählst du dem Tisch einen Hinweis, wahr oder erfunden, mit den Gesichtern reagierst du.",
+  "description": "An auction where everyone knows something different. Strange items go under the hammer, and each bidder is told one secret about what a lot is really worth. Bid live, seal a secret bid, or call first as the price falls; bluff, and watch who gets nervous. At the end every lot is laid open and the biggest fortune wins, and everything you won goes into your collection of twelve sets. Play online with 3 to 6 friends, or alone against six computer bidders, each with a tell to learn.",
+  "description_de": "Eine Auktion, bei der jeder etwas anderes weiss. Seltsame Stücke kommen unter den Hammer, und jeder Bieter erfährt ein Geheimnis darüber, was ein Los wirklich wert ist. Biete live, versiegle ein geheimes Gebot oder schlag zu, während der Preis fällt; bluffe und beobachte, wer nervös wird. Am Schluss wird jedes Los aufgedeckt, das grösste Vermögen gewinnt, und alles, was du ersteigert hast, kommt in deine Sammlung mit zwölf Sets. Spiele online mit 3 bis 6 Freunden oder allein gegen sechs Computer-Bieter, von denen jeder eine verräterische Angewohnheit hat.",
+  "controls": "Tap or click a bid button to raise (on a keyboard: 1, 2, 3). Sealed bids: set your amount with − and + and seal it. Falling price: tap \"Mine!\" (or 1) to buy at the price of the moment. Tap \"Say something\" to tell the table a clue, true or made up, and the faces to react.",
+  "controls_de": "Tippe oder klicke auf einen Gebots-Knopf, um zu erhöhen (auf der Tastatur: 1, 2, 3). Verdeckte Gebote: Betrag mit − und + wählen und versiegeln. Fallender Preis: Mit „Meins!“ (oder 1) kaufst du zum Preis des Augenblicks. Mit „Etwas behaupten“ erzählst du dem Tisch einen Hinweis, wahr oder erfunden, mit den Gesichtern reagierst du.",
   "category": "strategy",
   "engine": "Preact",
-  "version": "1.0.1",
-  "update_title": "A calmer auction",
+  "version": "2.0.0",
+  "update_title": "Sealed bids, falling prices and a collection to fill",
   "notes": [
-    "More time to read your clue before the bidding opens",
-    "The hammer falls more slowly, and the computer bidders take their time",
-    "An auction now has 8 to 10 lots and still takes about ten minutes"
+    "Your first auction starts with one tap, and the rules are explained as they come up.",
+    "24 new lots to bid on, from a shy cuckoo clock to a fortune-telling machine, and three new kinds of secrets: their papers, what is hidden inside, and the market.",
+    "New kinds of rounds in every auction: sealed bids, a falling price, and mystery lots with nothing in the catalogue. The computer bidders know them too.",
+    "Each evening's sale is built around one set, with three of its pieces under the hammer.",
+    "Everything you win goes into your new collection: twelve sets to complete, titles to earn, rare and legendary pieces, and a gallery where every piece keeps its story.",
+    "16 new achievements and two new high-score lists for the finest collections.",
+    "The auction now fits Toki's small window on phones."
   ],
   "cover_image": "cover.jpg",
   "screenshots": [
@@ -129,6 +133,134 @@
       "description": "Win alone against 5 computer bidders.",
       "description_de": "Gewinne allein gegen 5 Computer-Bieter.",
       "icon": "🦈"
+    },
+    {
+      "id": "first-bid",
+      "name": "Paddle up",
+      "name_de": "Kelle hoch",
+      "description": "Make your first bid.",
+      "description_de": "Gib dein erstes Gebot ab.",
+      "icon": "🙋"
+    },
+    {
+      "id": "first-auction",
+      "name": "Under the hammer",
+      "name_de": "Unter dem Hammer",
+      "description": "Play an auction to the very end.",
+      "description_de": "Spiele eine Auktion bis zum Schluss.",
+      "icon": "📜"
+    },
+    {
+      "id": "first-piece",
+      "name": "A start",
+      "name_de": "Ein Anfang",
+      "description": "Put your first lot into your collection.",
+      "description_de": "Lege das erste Los in deine Sammlung.",
+      "icon": "📦"
+    },
+    {
+      "id": "sealed-win",
+      "name": "Signed and sealed",
+      "name_de": "Versiegelt",
+      "description": "Win a lot with a sealed bid.",
+      "description_de": "Ersteigere ein Los mit einem verdeckten Gebot.",
+      "icon": "✉️"
+    },
+    {
+      "id": "sealed-close",
+      "name": "By a whisker",
+      "name_de": "Um Haaresbreite",
+      "description": "Win sealed bids by 10 coins or less.",
+      "description_de": "Gewinne verdeckte Gebote mit höchstens 10 Münzen Vorsprung.",
+      "icon": "🪶"
+    },
+    {
+      "id": "falling-win",
+      "name": "Quick hand",
+      "name_de": "Flinke Hand",
+      "description": "Be the first to call on a falling price.",
+      "description_de": "Schlag bei einem fallenden Preis als Erstes zu.",
+      "icon": "⚡"
+    },
+    {
+      "id": "falling-steal",
+      "name": "Nerves of steel",
+      "name_de": "Nerven aus Stahl",
+      "description": "Let the price fall and buy a lot for half of what it is really worth, or less.",
+      "description_de": "Lass den Preis fallen und kaufe ein Los für die Hälfte seines wahren Werts oder weniger.",
+      "icon": "🧊"
+    },
+    {
+      "id": "mystery-profit",
+      "name": "Blind luck",
+      "name_de": "Blindes Glück",
+      "description": "Make a profit on a mystery lot.",
+      "description_de": "Mache Gewinn mit einem Rätsel-Los.",
+      "icon": "🎁"
+    },
+    {
+      "id": "rare-find",
+      "name": "Rare find",
+      "name_de": "Seltener Fund",
+      "description": "Win a rare lot.",
+      "description_de": "Ersteigere ein seltenes Los.",
+      "icon": "💎"
+    },
+    {
+      "id": "legend",
+      "name": "Legendary",
+      "name_de": "Legendär",
+      "description": "Win a legendary lot.",
+      "description_de": "Ersteigere ein legendäres Los.",
+      "icon": "👑"
+    },
+    {
+      "id": "theme-3",
+      "name": "Estate sale",
+      "name_de": "Ganzer Nachlass",
+      "description": "Win all three pieces of the evening's set in one auction.",
+      "description_de": "Ersteigere in einer Auktion alle drei Stücke aus dem Set des Abends.",
+      "icon": "🏛️"
+    },
+    {
+      "id": "first-set",
+      "name": "Complete set",
+      "name_de": "Komplettes Set",
+      "description": "Complete a set in your collection.",
+      "description_de": "Vervollständige ein Set in deiner Sammlung.",
+      "icon": "📚"
+    },
+    {
+      "id": "pieces-25",
+      "name": "Gallery",
+      "name_de": "Galerie",
+      "description": "Have 25 different lots in your collection.",
+      "description_de": "Habe 25 verschiedene Lose in deiner Sammlung.",
+      "icon": "🏺"
+    },
+    {
+      "id": "sets-4",
+      "name": "Curator",
+      "name_de": "Kurator",
+      "description": "Complete 4 sets in your collection.",
+      "description_de": "Vervollständige 4 Sets in deiner Sammlung.",
+      "icon": "🗝️"
+    },
+    {
+      "id": "worth-8000",
+      "name": "Old money",
+      "name_de": "Altes Geld",
+      "description": "Own a collection worth 8000 coins.",
+      "description_de": "Besitze eine Sammlung im Wert von 8000 Münzen.",
+      "icon": "🏦"
+    },
+    {
+      "id": "all-sets",
+      "name": "The whole museum",
+      "name_de": "Das ganze Museum",
+      "description": "Complete every set in your collection.",
+      "description_de": "Vervollständige jedes Set deiner Sammlung.",
+      "icon": "🌟"
     }
   ],
   "boards": [
@@ -148,6 +280,20 @@
       "id": "wins",
       "name": "Auctions won",
       "name_de": "Gewonnene Auktionen",
+      "score_order": "high",
+      "score_format": "points"
+    },
+    {
+      "id": "collection",
+      "name": "Finest collection",
+      "name_de": "Wertvollste Sammlung",
+      "score_order": "high",
+      "score_format": "points"
+    },
+    {
+      "id": "pieces",
+      "name": "Most pieces collected",
+      "name_de": "Meiste Sammelstücke",
       "score_order": "high",
       "score_format": "points"
     }

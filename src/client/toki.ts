@@ -21,6 +21,11 @@ export const toki = {
   room(code: string | null) { api()?.room?.(code); },
   onHost(fn: () => void) { api()?.onHost?.(fn); },
   onName(fn: (name: string) => void) { api()?.onName?.(fn); },
+  /** The collection changed: its worth and its number of pieces go to their own lists. */
+  collection(worth: number, pieces: number) {
+    if (worth > 0) api()?.score?.(worth, "collection");
+    if (pieces > 0) api()?.score?.(pieces, "pieces");
+  },
   /** An auction is over: the fortune goes to the main list, the best bargain and the wins to their own. */
   finished(fortune: number, bargain: number, won: boolean) {
     save({

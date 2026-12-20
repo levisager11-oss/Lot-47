@@ -118,9 +118,10 @@ export async function record(params: URLSearchParams, mount: (start: (h: Handler
   (window as unknown as { __record: Recording }).__record = rec;
 
   // Nothing of a recorded auction is kept or sent anywhere: no saved game, no high score.
+  // games: 1 keeps the first-auction tips away; a recorded auction is classic, so no others come up.
   Storage.prototype.setItem = () => {};
-  Object.assign(toki, { finished() {}, achievement() {}, event() {}, room() {}, onHost() {}, onName() {} });
-  Object.assign(saved, { name: "Mia", lang: "en", mute: true, voice: false, seenHelp: true, games: 0, wins: 0, best: 0, book: {} });
+  Object.assign(toki, { finished() {}, collection() {}, achievement() {}, event() {}, room() {}, onHost() {}, onName() {} });
+  Object.assign(saved, { name: "Mia", lang: "en", mute: true, voice: false, seenHelp: true, games: 1, wins: 0, best: 0, book: {}, coll: {}, hist: [], tips: [], started: 9 });
   document.documentElement.lang = "en";
   document.head.appendChild(document.createElement("style")).textContent = CSS;
   tame();

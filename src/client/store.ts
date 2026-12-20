@@ -2,6 +2,7 @@
 // their other devices by itself.
 import type { BotId } from "../shared/bot";
 import type { Reaction } from "../shared/data";
+import { Book, cleanBook } from "./collection";
 
 /** What the player has seen of one computer bidder. */
 export interface Notes {
@@ -28,6 +29,16 @@ export interface Saved {
   /** The last auction whose result was counted (so a reload doesn't count it twice). */
   counted: string;
   book: Partial<Record<BotId, Notes>>;
+  /** The collection: every item won, with the best copy (collection.ts). */
+  coll: Book;
+  /** The collection's worth over time: [day, worth]. */
+  hist: [number, number][];
+  /** The set whose title the player wears ("" for none). */
+  title: string;
+  /** The tips already shown (first game, new kinds of rounds). */
+  tips: string[];
+  /** Auctions started (for the stats moments). */
+  started: number;
 }
 
 const KEY = "lot47:v1";
@@ -39,8 +50,17 @@ function newPid(): string {
 }
 
 function load(): Saved {
-  const base: Saved = { pid: "", name: "", lang: "", mute: false, voice: true, bots: 3, games: 0, wins: 0, best: 0, bargain: 0, seenHelp: false, counted: "", book: {} };
+  const base: Saved = {
+    pid: "", name: "", lang: "", mute: false, voice: true, bots: 3, games: 0, wins: 0, best: 0, bargain: 0, seenHelp: false, counted: "", book: {},
+    coll: {}, hist: [], title: "", tips: [], started: 0,
+  };
   try { Object.assign(base, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { /* fresh start */ }
+  // Saves from before 2.0 have none of the collection yet; anything odd is dropped.
+  base.coll = cleanBook(base.coll);
+  if (!Array.isArray(base.hist)) base.hist = [];
+  if (!Array.isArray(base.tips)) base.tips = [];
+  if (typeof base.title !== "string") base.title = "";
+  base.started = Math.max(0, Number(base.started) || 0);
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(base.pid)) base.pid = newPid();
   if (!base.book || typeof base.book !== "object") base.book = {};
   base.bots = Math.min(5, Math.max(2, Math.round(Number(base.bots)) || 3));
