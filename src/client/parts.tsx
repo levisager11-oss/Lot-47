@@ -57,7 +57,11 @@ export function LotBadges({ item, theme, owned = true }: { item: string; theme?:
     <p class="badges">
       {it.rarity !== "common" && <span class={`rar rar-${it.rarity}`}>{t(`rar_${it.rarity}`)}</span>}
       <span class={`set-chip ${theme === it.set ? "theme" : ""}`}>{theme === it.set && <Icon name="star" size={11} />}{t(`set_${it.set}`)}</span>
-      {owned && <span class={`own ${have ? "have" : "new"}`}>{have ? `✓ ${t("owned")}` : t("newPiece")}</span>}
+      {owned && (
+        <span class={`own ${have ? "have" : "new"}`}>
+          {have && "✓ "}<span class="long">{have ? t("owned") : t("newPiece")}</span><span class="short">{have ? t("ownedShort") : t("newShort")}</span>
+        </span>
+      )}
     </p>
   );
 }
