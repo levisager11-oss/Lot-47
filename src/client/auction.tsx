@@ -132,6 +132,7 @@ export function Auction({ v, send, feed, shown, tools }: {
           })}
         </ol>
         <span class="bar-title">{t("lotOf", { i: g.idx + 1, n: g.count })}</span>
+        {g.theme && <span class="bar-sale"><Icon name="star" size={12} />{t(`sale_${g.theme}`)}</span>}
         <span class="grow" />
         {me >= 0 && <Coins n={cash} class="my-cash" />}
         {tools}

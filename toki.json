@@ -1,18 +1,22 @@
 {
   "title": "Lot 47",
   "slug": "lot-47",
-  "description": "An auction where everyone knows something different. Strange items go under the hammer, and each bidder is told one secret about what a lot is really worth. Bid live, bluff, and watch who gets nervous. At the end every lot is laid open and the biggest fortune wins. Play online with 3 to 6 friends, or alone against six computer bidders, each with a tell to learn.",
-  "description_de": "Eine Auktion, bei der jeder etwas anderes weiss. Seltsame Stücke kommen unter den Hammer, und jeder Bieter erfährt ein Geheimnis darüber, was ein Los wirklich wert ist. Biete live, bluffe und beobachte, wer nervös wird. Am Schluss wird jedes Los aufgedeckt, und das grösste Vermögen gewinnt. Spiele online mit 3 bis 6 Freunden oder allein gegen sechs Computer-Bieter, von denen jeder eine verräterische Angewohnheit hat.",
-  "controls": "Tap or click a bid button to raise (on a keyboard: 1, 2, 3). Tap \"Say something\" to tell the table a clue, true or made up, and the faces to react.",
-  "controls_de": "Tippe oder klicke auf einen Gebots-Knopf, um zu erhöhen (auf der Tastatur: 1, 2, 3). Mit „Etwas behaupten“ erzählst du dem Tisch einen Hinweis, wahr oder erfunden, mit den Gesichtern reagierst du.",
+  "description": "An auction where everyone knows something different. Strange items go under the hammer, and each bidder is told one secret about what a lot is really worth. Bid live, seal a secret bid, or call first as the price falls; bluff, and watch who gets nervous. At the end every lot is laid open and the biggest fortune wins, and everything you won goes into your collection of twelve sets. Play online with 3 to 6 friends, or alone against six computer bidders, each with a tell to learn.",
+  "description_de": "Eine Auktion, bei der jeder etwas anderes weiss. Seltsame Stücke kommen unter den Hammer, und jeder Bieter erfährt ein Geheimnis darüber, was ein Los wirklich wert ist. Biete live, versiegle ein geheimes Gebot oder schlag zu, während der Preis fällt; bluffe und beobachte, wer nervös wird. Am Schluss wird jedes Los aufgedeckt, das grösste Vermögen gewinnt, und alles, was du ersteigert hast, kommt in deine Sammlung mit zwölf Sets. Spiele online mit 3 bis 6 Freunden oder allein gegen sechs Computer-Bieter, von denen jeder eine verräterische Angewohnheit hat.",
+  "controls": "Tap or click a bid button to raise (on a keyboard: 1, 2, 3). Sealed bids: set your amount with − and + and seal it. Falling price: tap \"Mine!\" (or 1) to buy at the price of the moment. Tap \"Say something\" to tell the table a clue, true or made up, and the faces to react.",
+  "controls_de": "Tippe oder klicke auf einen Gebots-Knopf, um zu erhöhen (auf der Tastatur: 1, 2, 3). Verdeckte Gebote: Betrag mit − und + wählen und versiegeln. Fallender Preis: Mit „Meins!“ (oder 1) kaufst du zum Preis des Augenblicks. Mit „Etwas behaupten“ erzählst du dem Tisch einen Hinweis, wahr oder erfunden, mit den Gesichtern reagierst du.",
   "category": "strategy",
   "engine": "Preact",
-  "version": "1.0.1",
-  "update_title": "A calmer auction",
+  "version": "2.0.0",
+  "update_title": "Sealed bids, falling prices and a collection to fill",
   "notes": [
-    "More time to read your clue before the bidding opens",
-    "The hammer falls more slowly, and the computer bidders take their time",
-    "An auction now has 8 to 10 lots and still takes about ten minutes"
+    "Your first auction starts with one tap, and the rules are explained as they come up.",
+    "24 new lots to bid on, from a shy cuckoo clock to a fortune-telling machine, and three new kinds of secrets: their papers, what is hidden inside, and the market.",
+    "New kinds of rounds in every auction: sealed bids, a falling price, and mystery lots with nothing in the catalogue. The computer bidders know them too.",
+    "Each evening's sale is built around one set, with three of its pieces under the hammer.",
+    "Everything you win goes into your new collection: twelve sets to complete, titles to earn, rare and legendary pieces, and a gallery where every piece keeps its story.",
+    "16 new achievements and two new high-score lists for the finest collections.",
+    "The auction now fits Toki's small window on phones."
   ],
   "cover_image": "cover.jpg",
   "screenshots": [
