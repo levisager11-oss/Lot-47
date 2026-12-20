@@ -196,7 +196,7 @@ export function Auction({ v, send, feed, shown, tools }: {
                   {myClaim.fact !== lot.clue ? <em class="bad"> {t("aLie")}</em> : <em class="good"> {t("truth")}</em>}
                 </p>
               ) : lot.clue ? (
-                <button class="btn say" disabled={!canSay} onClick={() => setSaying(true)}><Icon name="speech" size={16} />{t("say")}</button>
+                <button class="btn say" disabled={!canSay} onClick={() => setSaying(true)} aria-label={t("say")}><Icon name="speech" size={16} /><span class="say-label">{t("say")}</span></button>
               ) : null}
             </div>
           )}
@@ -293,7 +293,7 @@ export function Auction({ v, send, feed, shown, tools }: {
                     </div>
                     <button class="btn bid primary" disabled={!canSeal} onClick={() => bid(sealAmount)}>
                       <small><Icon name="mail" size={13} /></small>
-                      {lot.sealed?.mine ? t("reseal", { n: sealAmount }) : t("seal", { n: sealAmount })}
+                      {!lot.sealed?.mine ? t("seal", { n: sealAmount }) : sealAmount === lot.sealed.mine ? t("sealedDone") : t("reseal", { n: sealAmount })}
                     </button>
                   </div>
                 )

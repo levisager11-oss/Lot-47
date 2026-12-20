@@ -399,8 +399,9 @@ export function App({ record }: { record?: (h: Handlers) => Conn } = {}) {
       {screen}
       {mode && view && !linked && <div class="banner">{t("reconnecting")}</div>}
       {toast && <div class="toast">{toast}</div>}
+      {mode && view && tips[0] && !modal && mode === "solo" && <div class="coach-veil" />}
       {mode && view && tips[0] && !modal && (
-        <div class={`coach ${mode === "solo" ? "hold" : ""}`} role="status" key={tips[0].id}>
+        <div class="coach" role="status" key={tips[0].id}>
           <p>{t(tips[0].id, tips[0].vars)}</p>
           <button class="btn primary" onClick={tipDone}>{t("tip_next")}</button>
         </div>
