@@ -1,27 +1,37 @@
 // The auction room: the lot on the table, the bidders, the price and the hammer.
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { BY_KIND, FACT, ITEM, REACTIONS, effect } from "../shared/data";
+import { BY_KIND, FACT, ITEM, REACTIONS, effect, round5 } from "../shared/data";
 import type { ClientMsg, GameView, View } from "../shared/room";
 import type { FeedLine, Shown } from "./app";
 import { itemName, quoted, t } from "./i18n";
-import { Arrows, Coins, FACES, FactLine, Icon, ItemPic, Modal, Paddle, SEAT_COLORS, roomNow, seatName } from "./parts";
+import { Arrows, Coins, FACES, FactLine, Icon, ItemPic, LotBadges, Modal, Paddle, SEAT_COLORS, roomNow, seatName } from "./parts";
 import { say, sound } from "./sound";
 
-type Stage = "intro" | "open" | "calm" | "once" | "twice" | "sold" | "passed";
+type Stage = "intro" | "open" | "calm" | "once" | "twice" | "sold" | "passed" | "seal" | "fall";
 
 /** Where the hammer is: computed from the room's clock, so everyone sees the same. */
-function hammer(g: GameView, paused: boolean, frozen: number): { stage: Stage; left: number; frac: number } {
-  const now = paused ? frozen : roomNow();
+function hammer(g: GameView, now: number): { stage: Stage; left: number; frac: number } {
   const total = Math.max(1, g.deadline - g.stepAt);
   const left = Math.max(0, g.deadline - now);
   const frac = Math.min(1, Math.max(0, 1 - left / total));
+  const kind = g.lot?.kind ?? "live";
   let stage: Stage;
   if (g.step === "intro") stage = "intro";
   else if (g.step === "sold") stage = g.leader < 0 ? "passed" : "sold";
+  else if (kind === "sealed") stage = "seal";
+  else if (kind === "falling") stage = g.leader >= 0 ? "sold" : "fall";
   else if (!g.bidCount) stage = "open";
   else stage = frac < 0.36 ? "calm" : frac < 0.68 ? "once" : "twice";
   return { stage, left, frac };
+}
+
+/** The falling price at this moment, as the room computes it. */
+export function fallNow(g: GameView, now: number): number {
+  const f = g.lot?.fall;
+  if (!f) return 0;
+  if (g.step !== "bid") return f.top;
+  return Math.max(f.floor, f.top - Math.max(0, Math.floor((now - g.stepAt) / f.every)) * f.drop);
 }
 
 export function Auction({ v, send, feed, shown, tools }: {
@@ -33,15 +43,19 @@ export function Auction({ v, send, feed, shown, tools }: {
   const [, tick] = useState(0);
   const [saying, setSaying] = useState(false);
   const [pending, setPending] = useState(false);
+  const [envelope, setEnvelope] = useState(0);
   const frozen = useRef(roomNow());
   if (!v.paused) frozen.current = roomNow();
+  const now = v.paused ? frozen.current : roomNow();
+  const kind = lot.kind ?? "live";
 
   useEffect(() => {
     const id = window.setInterval(() => tick((n) => n + 1), 100);
     return () => clearInterval(id);
   }, []);
 
-  const h = hammer(g, v.paused, frozen.current);
+  const h = hammer(g, now);
+  const fall = kind === "falling" ? fallNow(g, now) : 0;
 
   // The auctioneer counts down, once for every stretch of silence.
   const said = useRef("");
@@ -52,8 +66,14 @@ export function Auction({ v, send, feed, shown, tools }: {
     if (h.stage === "once") { say("once"); sound("tock"); }
     if (h.stage === "twice") { say("twice"); sound("tick"); }
   });
+  // A falling price ticks down, softly.
+  const lastFall = useRef(0);
+  useEffect(() => {
+    if (h.stage === "fall" && lastFall.current && fall < lastFall.current) sound("fall");
+    lastFall.current = h.stage === "fall" ? fall : 0;
+  }, [fall, h.stage]);
 
-  useEffect(() => { setPending(false); }, [g.bidCount, g.idx, g.step]);
+  useEffect(() => { setPending(false); }, [g.bidCount, g.idx, g.step, lot.sealed?.mine]);
   useEffect(() => { setSaying(false); }, [g.idx]);
 
   const cash = me >= 0 ? g.seats[me].cash : 0;
@@ -62,12 +82,30 @@ export function Auction({ v, send, feed, shown, tools }: {
   const raises = [g.min, g.min + 2 * lot.raise, g.min + 5 * lot.raise].filter((n) => n <= cash);
   const allIn = cash >= g.min && cash < g.min + 5 * lot.raise && !raises.includes(cash) ? cash : 0;
   const bid = (amount: number) => { setPending(true); send({ t: "bid", lot: g.idx, amount }); setTimeout(() => setPending(false), 700); };
+  const known = lot.est + lot.pub.reduce((n, f) => n + effect(lot.est, f), 0) + (lot.clue ? effect(lot.est, lot.clue) : 0);
+  // Sealed bids: what goes in the envelope. It starts a little under what the player knows.
+  const sealStep = lot.raise * 2;
+  const sealMin = lot.open, sealMax = Math.max(lot.open, cash - (cash % 5));
+  useEffect(() => {
+    setEnvelope(lot.sealed?.mine || Math.min(sealMax, Math.max(sealMin, round5(known * 0.7))));
+  }, [g.idx, lot.no]);
+  const sealAmount = Math.min(sealMax, Math.max(sealMin, envelope));
+  const canSeal = me >= 0 && g.step === "bid" && kind === "sealed" && !v.paused && !pending && cash >= sealMin && sealAmount !== lot.sealed?.mine;
+  const canCall = me >= 0 && g.step === "bid" && kind === "falling" && g.leader < 0 && !v.paused && !pending && fall <= cash;
 
   // On a keyboard, 1, 2 and 3 are the bid buttons.
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || saying || !canBid) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || saying) return;
     if (document.querySelector(".veil") || (e.target as HTMLElement | null)?.closest?.("input")) return;
+    if (kind === "falling") { if (canCall && (e.key === "1" || e.key === " ")) { e.preventDefault(); bid(fall); } return; }
+    if (kind === "sealed") {
+      if (e.key === "ArrowUp" || e.key === "+") setEnvelope(Math.min(sealMax, sealAmount + sealStep));
+      if (e.key === "ArrowDown" || e.key === "-") setEnvelope(Math.max(sealMin, sealAmount - sealStep));
+      if (e.key === "Enter" && canSeal) bid(sealAmount);
+      return;
+    }
+    if (!canBid) return;
     const n = raises[["1", "2", "3"].indexOf(e.key)];
     if (n) bid(n);
   };
@@ -79,13 +117,12 @@ export function Auction({ v, send, feed, shown, tools }: {
 
   const myClaim = lot.claims.find((c) => c.seat === me);
   const canSay = me >= 0 && !!lot.clue && !myClaim && (g.step === "intro" || g.step === "bid") && !v.paused;
-  const known = lot.est + lot.pub.reduce((n, f) => n + effect(lot.est, f), 0) + (lot.clue ? effect(lot.est, lot.clue) : 0);
   const soft = ITEM[lot.item]?.soft;
   const mine = g.past.filter((l) => l.winner === me);
   const last = g.idx === g.count - 1;
 
   return (
-    <div class={`auction ${last ? "finale" : ""}`}>
+    <div class={`auction ${last ? "finale" : ""} rk-${kind}`}>
       <header class="bar">
         <ol class="dots" aria-label={t("lotOf", { i: g.idx + 1, n: g.count })}>
           {Array.from({ length: g.count }, (_, i) => {
@@ -133,12 +170,15 @@ export function Auction({ v, send, feed, shown, tools }: {
         <div class="lot-pic">
           <ItemPic id={lot.item} key={lot.item} />
           <span class="lot-tag">{t("lot", { n: lot.no })}</span>
+          {kind !== "live" && <span class={`rk-tag rk-${kind}`} key={`k${g.idx}`}>{t(`rk_${kind}`)}</span>}
         </div>
         <div class="lot-head">
           <h2>{itemName(lot.item)}</h2>
           <p class="est"><span>{t("estimate")}</span> <Coins n={lot.est} /></p>
+          <LotBadges item={lot.item} theme={g.theme} />
         </div>
         <div class="lot-body">
+          {kind === "mystery" && <p class="mystery-note">{t("mysteryNote")}</p>}
           {lot.pub.length > 0 && (
             <div class="notes">
               <h3>{t("catalogue")}</h3>
@@ -179,27 +219,54 @@ export function Auction({ v, send, feed, shown, tools }: {
           <div class="holder">
             {g.leader >= 0 && g.step !== "intro"
               ? <Paddle v={v} seat={g.leader} up key={`${g.leader}:${g.bidCount}`} class="wave" />
-              : <span class="gavel"><Icon name="gavel" size={34} /></span>}
+              : <span class="gavel"><Icon name={kind === "sealed" ? "mail" : kind === "falling" ? "fall" : "gavel"} size={34} /></span>}
           </div>
           <span class="price-label">
-            {h.stage === "intro" ? t("opensIn", { n: Math.max(1, Math.ceil(h.left / 1000)) })
+            {h.stage === "intro" ? (
+              kind === "sealed" ? t("sealIntro", { n: Math.max(1, Math.ceil(h.left / 1000)) })
+                : kind === "falling" ? t("fallIntro", { n: lot.fall?.top ?? 0, s: Math.max(1, Math.ceil(h.left / 1000)) })
+                : t("opensIn", { n: Math.max(1, Math.ceil(h.left / 1000)) }))
               : h.stage === "open" ? t("opening", { n: lot.open })
               : h.stage === "passed" ? t("passed")
               : h.stage === "sold" ? (leading ? t("soldYou", { n: g.price }) : t("soldTo", { name: seatName(v, g.leader), n: g.price }))
+              : h.stage === "seal" ? t("sealBox", { n: lot.sealed?.n ?? 0, m: g.seats.length })
+              : h.stage === "fall" ? t("falling")
               : t("highest")}
           </span>
-          <div class="price" key={g.price}><Coins n={g.bidCount ? g.price : lot.open} /></div>
+          {h.stage === "seal" ? (
+            <div class="price envelopes" aria-hidden="true">
+              {g.seats.map((_, i) => <i key={i} class={i < (lot.sealed?.n ?? 0) ? "in" : ""}><Icon name="mail" size={30} /></i>)}
+            </div>
+          ) : (
+            <div class="price" key={kind === "falling" && g.step !== "sold" ? fall : g.price}>
+              <Coins n={kind === "falling" && g.leader < 0 ? fall : g.bidCount ? g.price : lot.open} />
+            </div>
+          )}
           <div class="leader">
             {g.leader >= 0 && (h.stage === "calm" || h.stage === "once" || h.stage === "twice") && (
               leading ? <b class="good">{t("youLead")}</b> : <span><i class="dot" style={{ background: SEAT_COLORS[g.leader] }} />{t("leads", { name: seatName(v, g.leader) })}</span>
             )}
+            {h.stage === "seal" && me >= 0 && (lot.sealed?.mine ? <b class="good">{t("yourEnvelope", { n: lot.sealed.mine })}</b> : <span class="muted">{t("noEnvelope")}</span>)}
+            {(h.stage === "fall" || (kind === "falling" && h.stage === "intro")) && lot.fall && <span class="muted">{t("floorAt", { n: lot.fall.floor })}</span>}
           </div>
         </div>
+        {lot.bids && lot.bids.length > 0 && g.step === "sold" && (
+          <ul class="opened" aria-label={t("envelopes")}>
+            {lot.bids.map((b, i) => (
+              <li key={b.seat} class={i === 0 ? "top" : ""} style={{ "--c": SEAT_COLORS[b.seat], "--i": i }}>
+                <i class="dot" />{seatName(v, b.seat)} <Coins n={b.amount} />
+              </li>
+            ))}
+          </ul>
+        )}
         <div class="hammer" aria-live="polite">
           <span class="hammer-label">
-            {v.paused ? t("paused") : h.stage === "once" ? t("once") : h.stage === "twice" ? t("twice") : h.stage === "sold" ? t("sold") : ""}
+            {v.paused ? t("paused") : h.stage === "once" ? t("once") : h.stage === "twice" ? t("twice") : h.stage === "sold" ? t("sold")
+              : h.stage === "seal" && h.left < 6000 ? t("closesIn", { n: Math.max(1, Math.ceil(h.left / 1000)) }) : ""}
           </span>
-          <div class="hammer-bar"><i style={{ transform: `scaleX(${g.step === "sold" ? 0 : 1 - h.frac})` }} /></div>
+          <div class="hammer-bar">
+            <i style={{ transform: `scaleX(${g.step === "sold" ? 0 : h.stage === "fall" && lot.fall ? Math.max(0, (fall - lot.fall.floor) / Math.max(1, lot.fall.top - lot.fall.floor)) : 1 - h.frac})` }} />
+          </div>
         </div>
         <ul class="feed" aria-live="polite">
           {feed.map((l) => <li key={l.id} style={l.seat >= 0 ? { "--c": SEAT_COLORS[l.seat] } : undefined}>{l.text}</li>)}
@@ -216,6 +283,25 @@ export function Auction({ v, send, feed, shown, tools }: {
                 <p class={`lead-note ${leading ? "" : "muted"}`}>
                   {g.leader < 0 ? t("passed") : leading ? t("soldYou", { n: g.price }) : t("soldTo", { name: seatName(v, g.leader), n: g.price })}
                 </p>
+              ) : kind === "sealed" ? (
+                cash < sealMin ? <p class="lead-note muted">{t("tooPoor")}</p> : (
+                  <div class="sealer">
+                    <div class="stepper amount" role="group" aria-label={t("sealedBids")}>
+                      <button onClick={() => setEnvelope(Math.max(sealMin, sealAmount - sealStep))} disabled={sealAmount <= sealMin} aria-label="−"><Icon name="minus" size={18} /></button>
+                      <Coins n={sealAmount} />
+                      <button onClick={() => setEnvelope(Math.min(sealMax, sealAmount + sealStep))} disabled={sealAmount >= sealMax} aria-label="+"><Icon name="plus" size={18} /></button>
+                    </div>
+                    <button class="btn bid primary" disabled={!canSeal} onClick={() => bid(sealAmount)}>
+                      <small><Icon name="mail" size={13} /></small>
+                      {lot.sealed?.mine ? t("reseal", { n: sealAmount }) : t("seal", { n: sealAmount })}
+                    </button>
+                  </div>
+                )
+              ) : kind === "falling" ? (
+                <button class="btn bid primary call" disabled={!canCall} onClick={() => bid(fall)}>
+                  <small>{g.step === "bid" && fall > cash ? t("notYet") : ""}</small>
+                  {t("mine", { n: fall })}
+                </button>
               ) : leading && g.step === "bid" ? (
                 <p class="lead-note">{t("youLead")}</p>
               ) : cash < g.min ? (

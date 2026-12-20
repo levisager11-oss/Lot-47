@@ -37,6 +37,12 @@ export const toki = {
   },
 };
 
+/** The collection changed: its worth and its number of pieces go to their own lists. */
+export function sendCollection(worth: number, pieces: number) {
+  if (worth > 0) api()?.score?.(worth, "collection");
+  if (pieces > 0) api()?.score?.(pieces, "pieces");
+}
+
 /** The room code of an invite link (?room=CODE). */
 export function inviteCode(): string {
   const c = (new URLSearchParams(location.search).get("room") || "").toUpperCase();

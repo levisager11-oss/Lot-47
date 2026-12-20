@@ -1,5 +1,6 @@
 // How the screen talks to a room: over a WebSocket to the online room, or straight to a room
 // that runs in this browser (alone against computer bidders).
+import { LEVEL } from "../shared/data";
 import { ClientMsg, RoomCore, View, newRoom } from "../shared/room";
 import { saved } from "./store";
 
@@ -31,7 +32,7 @@ export function online(code: string, create: boolean, h: Handlers): Conn {
   let ping = 0, retry = 0;
 
   const open = () => {
-    const q = new URLSearchParams({ pid: saved.pid, name: saved.name || "Player" });
+    const q = new URLSearchParams({ pid: saved.pid, name: saved.name || "Player", v: String(LEVEL) });
     if (create && !everOpen) q.set("create", "1");
     ws = new WebSocket(`${SERVER}/ws/${code}?${q}`);
     ws.onopen = () => {
@@ -72,8 +73,8 @@ export function online(code: string, create: boolean, h: Handlers): Conn {
   };
 }
 
-/** A room in this browser: you and some computer bidders. */
-export function solo(bots: number, h: Handlers): Conn {
+/** A room in this browser: you and some computer bidders. `guided`: the player's very first auction. */
+export function solo(bots: number, h: Handlers, guided = false): Conn {
   const core = new RoomCore(newRoom("SOLO", Date.now()));
   const me = saved.pid;
   let timer = 0, closed = false;
@@ -93,7 +94,8 @@ export function solo(bots: number, h: Handlers): Conn {
     sync();
   };
   document.addEventListener("visibilitychange", seen);
-  core.join(me, saved.name || "Player", Date.now());
+  core.join(me, saved.name || "Player", Date.now(), LEVEL);
+  core.s.guided = guided;
   for (let i = 0; i < bots; i++) core.handle(me, { t: "bot" }, Date.now());
   core.handle(me, { t: "start" }, Date.now());
   setTimeout(sync, 0);

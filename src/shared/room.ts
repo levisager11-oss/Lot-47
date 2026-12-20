@@ -2,10 +2,10 @@
 // only knows the time it is told, so it runs the same inside a Cloudflare Durable Object
 // (online) and in the browser (solo). The whole state is one plain object that can be stored
 // as JSON.
-import { MAX_PLAYERS, MIN_PLAYERS, Reaction } from "./data";
+import { LEVEL, MAX_PLAYERS, MIN_PLAYERS, Reaction, RoundKind } from "./data";
 import { BOT_IDS, BotId, Mind, act, nextAt, plan, think } from "./bot";
 import {
-  Ev, Game, Lot, Standing, Step, advance, bid, claim, clueOf, isLie, lot, minBid, newGame, nextReveal, openingBid,
+  Ev, Game, Lot, Standing, Step, advance, bid, claim, clueOf, fallPlan, isLie, kindOf, lot, minBid, newGame, nextReveal, openingBid,
   publicFacts, react, standings, stepSize,
 } from "./game";
 
@@ -21,6 +21,8 @@ export interface Member {
   wins: number;
   /** A person who left during an auction: their seat stays (and stays silent) until it is over. */
   gone?: boolean;
+  /** What this player's game knows (LEVEL in data.ts); missing: the first version. */
+  v?: number;
 }
 
 export interface RoomState {
@@ -41,6 +43,10 @@ export interface RoomState {
   pausedAt: number;
   /** A name for the running auction, so a browser counts its result only once. */
   gid: string;
+  /** What the running auction may use: the lowest level among the people at the table. */
+  level?: number;
+  /** The next auction is someone's very first: open bidding only. */
+  guided?: boolean;
 }
 
 export type ClientMsg =
@@ -55,7 +61,13 @@ export type ClientMsg =
   | { t: "leave" };
 
 /** A lot as everyone may see it once it is over. */
-export interface PastLot { no: number; item: string; est: number; winner: number; price: number }
+export interface PastLot {
+  no: number; item: string; est: number; winner: number; price: number;
+  /** How it was sold (missing from older rooms: open bidding). */
+  kind?: RoundKind;
+  /** A sealed lot: every bid, highest first. */
+  bids?: { seat: number; amount: number }[];
+}
 /** A lot with everything laid open. */
 export interface OpenLot extends PastLot {
   facts: { id: string; who: number }[];
@@ -83,6 +95,14 @@ export interface GameView {
     claims: { seat: number; fact: string }[];
     open: number;
     raise: number;
+    /** How it is sold (missing from older rooms: open bidding). */
+    kind?: RoundKind;
+    /** Sealed bids: how many envelopes are in, and yours (0: none yet). */
+    sealed?: { n: number; mine: number };
+    /** Falling price: where it starts, the lowest it goes, and how much it drops how often. */
+    fall?: { top: number; floor: number; drop: number; every: number };
+    /** A sealed lot once the envelopes are open: every bid, highest first. */
+    bids?: { seat: number; amount: number }[];
   } | null;
   price: number;
   leader: number;
@@ -96,6 +116,8 @@ export interface GameView {
   shown: OpenLot[];
   final: Standing[] | null;
   winners: number[];
+  /** The set the evening's sale is built around (2.0 rooms). */
+  theme?: string;
 }
 
 export interface View {
@@ -123,7 +145,17 @@ export function newRoom(code: string, now: number): RoomState {
   };
 }
 
-const past = (l: Lot): PastLot => ({ no: l.no, item: l.item, est: l.est, winner: l.winner, price: l.price });
+/** A sealed lot's bids, highest first (only once the envelopes are open). */
+function sealedBids(l: Lot) {
+  return (l.seals ?? []).map((amount, seat) => ({ seat, amount })).filter((b) => b.amount > 0)
+    .sort((a, b) => b.amount - a.amount || l.sealAt![a.seat] - l.sealAt![b.seat] || a.seat - b.seat);
+}
+const past = (l: Lot): PastLot => {
+  const p: PastLot = { no: l.no, item: l.item, est: l.est, winner: l.winner, price: l.price };
+  if (l.kind) p.kind = l.kind;
+  if (l.kind === "sealed") p.bids = sealedBids(l);
+  return p;
+};
 const open = (l: Lot): OpenLot => ({
   ...past(l),
   facts: l.facts.map((id, k) => ({ id, who: l.know[k] })),
@@ -131,6 +163,19 @@ const open = (l: Lot): OpenLot => ({
   claims: l.claims.map((c) => ({ ...c, lie: isLie(l, c) })),
   reacts: l.reacts,
 });
+
+/** What a lot of the new kinds shows: the box of sealed bids, or how its price falls. */
+function lotExtras(l: Lot, me: number, step: Step) {
+  const kind = kindOf(l);
+  if (kind === "sealed") {
+    const seals = l.seals ?? [];
+    return step === "sold"
+      ? { kind, bids: sealedBids(l) }
+      : { kind, sealed: { n: seals.filter((x) => x > 0).length, mine: me >= 0 ? seals[me] ?? 0 : 0 } };
+  }
+  if (kind === "falling") return { kind, fall: fallPlan(l.est) };
+  return l.kind ? { kind } : {};
+}
 
 export class RoomCore {
   /** What happened since the last flush (sent along with the next views). */
@@ -150,8 +195,8 @@ export class RoomCore {
   }
   private watched() { return this.humans().some((m) => m.on); }
 
-  /** A player comes in (or comes back). */
-  join(pid: string, name: string, now: number): string | null {
+  /** A player comes in (or comes back). `v`: what their game knows (LEVEL in data.ts). */
+  join(pid: string, name: string, now: number, v = 1): string | null {
     const s = this.s;
     let m = this.member(pid);
     if (m && m.gone) m.gone = false;
@@ -167,6 +212,7 @@ export class RoomCore {
     }
     m.on = true;
     m.name = cleanName(name);
+    if (v > 1) m.v = Math.min(LEVEL, Math.floor(v)); else delete m.v;
     const h = this.member(s.host);
     if (!h || h.bot || h.gone) s.host = pid;
     this.resume(now);
@@ -299,7 +345,12 @@ export class RoomCore {
     s.members = s.members.filter((m) => !m.gone);
     s.seats = this.seated().slice(0, MAX_PLAYERS).map((m) => m.pid);
     s.gid = Math.floor(this.rand() * 2 ** 40).toString(36);
-    s.game = newGame(s.seats.length, Math.floor(this.rand() * 2 ** 31), now);
+    // New lots and rounds only when everyone at the table has a game that knows them.
+    const people = s.seats.map((pid) => this.member(pid)!).filter((m) => !m.bot);
+    s.level = Math.min(LEVEL, ...people.map((m) => m.v ?? 1));
+    const guided = !!s.guided;
+    s.guided = false;
+    s.game = newGame(s.seats.length, Math.floor(this.rand() * 2 ** 31), now, { level: s.level, guided });
     s.minds = s.seats.map(() => null);
     s.phase = "play";
     s.winners = [];
@@ -412,6 +463,7 @@ export class RoomCore {
         lot: live ? {
           no: l.no, item: l.item, est: l.est, pub: publicFacts(l), clue: me >= 0 ? clueOf(l, me) : "",
           claims: l.claims, open: openingBid(l.est), raise: stepSize(l.est, g.price),
+          ...lotExtras(l, me, g.step),
         } : null,
         price: g.price, leader: g.leader, bidCount: g.bidCount, min: live ? minBid(g) : 0,
         stepAt: g.stepAt, deadline: g.deadline,
@@ -419,6 +471,7 @@ export class RoomCore {
         final: g.step === "over" ? standings(g) : null,
         winners: s.winners,
       };
+      if (g.theme) game.theme = g.theme;
     }
     return {
       code: s.code, phase: s.phase,

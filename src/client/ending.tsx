@@ -1,11 +1,12 @@
 // After the last hammer: every lot is laid open one by one, then the fortunes are counted.
 import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
-import { ITEM, KINDS, effect } from "../shared/data";
+import { FACT, ITEM, SET_ITEMS, SetId, effect } from "../shared/data";
 import { PUBLIC, SECRET } from "../shared/game";
 import type { ClientMsg, OpenLot, View } from "../shared/room";
+import type { Collected } from "./app";
 import { factText, itemName, signed, t } from "./i18n";
-import { Coins, FactLine, ItemPic, Paddle, SEAT_COLORS, seatName } from "./parts";
+import { Coins, FactLine, ItemPic, LotBadges, Paddle, SEAT_COLORS, seatName } from "./parts";
 import { say, sound } from "./sound";
 
 function Who({ v, who }: { v: View; who: number }) {
@@ -57,10 +58,12 @@ export function Reveal({ v, send, tools, solo }: { v: View; send: (m: ClientMsg)
           <div class="lot-pic">
             <ItemPic id={l.item} />
             <span class="lot-tag">{t("lot", { n: l.no })}</span>
+            {l.kind && l.kind !== "live" && <span class={`rk-tag rk-${l.kind}`}>{t(`rk_${l.kind}`)}</span>}
           </div>
           <div>
             <h2>{itemName(l.item)}</h2>
             <p class="est"><span>{t("estimate")}</span> <Coins n={l.est} /></p>
+            <LotBadges item={l.item} theme={g.theme} owned={false} />
             <p class={`worth-line`}><span>{t("realValue")}</span> <Coins n={l.value} class="big" /></p>
             {l.winner >= 0 ? (
               <p class="sale">
@@ -74,13 +77,19 @@ export function Reveal({ v, send, tools, solo }: { v: View; send: (m: ClientMsg)
         <ul class="open-facts">
           {l.facts.map((f, i) => (
             <li key={f.id} style={{ "--i": i }} class={f.who === SECRET ? "secret" : ""}>
-              <small>{t(`kind_${KINDS[i]}`)}</small>
+              <small>{t(`kind_${FACT[f.id]?.kind ?? ""}`)}</small>
               <span class="fact-text">{factText(f.id, ITEM[l.item]?.soft)}</span>
               <Who v={v} who={f.who} />
               <b class={`fact-n ${effect(l.est, f.id) >= 0 ? "good" : "bad"}`}>{signed(effect(l.est, f.id))}</b>
             </li>
           ))}
         </ul>
+        {l.bids && l.bids.length > 0 && (
+          <p class="open-bids">
+            <small>{t("sealedBids")}</small>
+            {l.bids.map((b) => <span key={b.seat} style={{ "--c": SEAT_COLORS[b.seat] }}><i class="dot" />{seatName(v, b.seat)} {b.amount}</span>)}
+          </p>
+        )}
         {l.claims.length > 0 && (
           <ul class="open-claims">
             {l.claims.map((c) => (
@@ -120,8 +129,35 @@ function Award({ label, v, seat, children }: { label: string; v: View; seat: num
   );
 }
 
-export function Results({ v, send, solo, onLeave, newBest, tools }: {
-  v: View; send: (m: ClientMsg) => void; solo: boolean; onLeave: () => void; newBest: boolean; tools: ComponentChildren;
+/** What the auction brought the player's collection: new pieces, better copies, finished sets. */
+function ForBook({ got }: { got: Collected }) {
+  const items = [...got.fresh, ...got.better];
+  if (!items.length) return null;
+  const sets = [...new Set(items.map((id) => ITEM[id].set))] as SetId[];
+  return (
+    <section class="for-book">
+      <h3>{t("addedTitle")}</h3>
+      <ul class="for-book-items">
+        {items.map((id) => (
+          <li key={id}>
+            <ItemPic id={id} />
+            <span><b>{itemName(id)}</b><small class={got.fresh.includes(id) ? "good" : ""}>{got.fresh.includes(id) ? t("addedNew") : t("addedBetter")}</small></span>
+          </li>
+        ))}
+      </ul>
+      {got.sets.map((st) => <p key={st} class="set-done"><b>{t("addedSet", { set: t(`set_${st}`), title: t(`title_${st}`) })}</b></p>)}
+      <p class="set-line">
+        {sets.filter((st) => !got.sets.includes(st)).map((st) => (
+          <span key={st}>{t("setProgress", { set: t(`set_${st}`), n: SET_ITEMS[st].filter((id) => got.book[id]).length, m: SET_ITEMS[st].length })}</span>
+        ))}
+      </p>
+      {got.worth > got.before && <p class="worth-up">{t("worthUp", { n: got.worth })} <b class="good">{signed(got.worth - got.before)}</b></p>}
+    </section>
+  );
+}
+
+export function Results({ v, send, solo, onLeave, newBest, got, tools }: {
+  v: View; send: (m: ClientMsg) => void; solo: boolean; onLeave: () => void; newBest: boolean; got: Collected | null; tools: ComponentChildren;
 }) {
   const g = v.game!;
   const final = g.final ?? [];
@@ -168,6 +204,7 @@ export function Results({ v, send, solo, onLeave, newBest, tools }: {
             {liar && liar.lies > 0 && <Award label={t("awardLiar")} v={v} seat={liar.seat}>{liar.lies === 1 ? t("lies1") : t("lies", { n: liar.lies })}</Award>}
             {honest && <Award label={t("awardHonest")} v={v} seat={honest.seat}>{t("truths", { n: honest.truths })}</Award>}
           </ul>
+          {got && <ForBook got={got} />}
           <div class="results-acts">
             {solo || host ? (
               <button class="btn primary big" onClick={() => send({ t: "start" })}>{t("again")}</button>

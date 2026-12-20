@@ -4,6 +4,9 @@ Items: the paper is divided out so it becomes pure white (the game lays the pict
 own paper with "multiply", so no edge shows), then the object is cut out square with a little
 room around it. Faces: a square around the head, on flat paper. Usage:
   python3 tools/pictures.py <folder with the plates> public
+The items new in 2.0 were painted six to a sheet (3 columns, 2 rows, 2048x1152); each is found
+on the sheet by the empty paper around it and cut out the same way:
+  python3 tools/pictures.py --sheet <sheet.png> <name1,...,name6> public
 """
 import glob, os, sys
 import numpy as np
@@ -39,10 +42,58 @@ def box(norm):
     return m.getbbox()
 
 
+def runs(profile, gap):
+    """Stretches where the profile is above zero, joining those closer than gap."""
+    out, start, last = [], None, None
+    for i, v in enumerate(profile):
+        if v > 0:
+            if start is None:
+                start = i
+            elif i - last > gap:
+                out.append((start, last + 1))
+                start = i
+            last = i
+    if start is not None:
+        out.append((start, last + 1))
+    return out
+
+
+def sheet(path, names, dst, size=512):
+    """Cuts the six objects out of a sheet, row by row, left to right."""
+    norm = flat(Image.open(path))
+    dark = (norm.min(axis=-1) < 0.90).astype(np.uint8) * 255
+    mask = np.asarray(Image.fromarray(dark).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))) > 0
+    cols = sorted(runs(mask.sum(axis=0), 40), key=lambda r: r[1] - r[0], reverse=True)[:3]
+    grid = []
+    for x0, x1 in sorted(cols):
+        rows = sorted(runs(mask[:, x0:x1].sum(axis=1), 6), key=lambda r: r[1] - r[0], reverse=True)[:2]
+        grid.append([(x0, y0, x1, y1) for y0, y1 in sorted(rows)])
+    found = []
+    for row in range(2):
+        for col in grid:
+            if row < len(col):
+                x0, y0, x1, y1 = col[row]
+                xs = np.nonzero(mask[y0:y1, x0:x1].any(axis=0))[0]
+                found.append((x0 + xs[0], y0, x0 + xs[-1] + 1, y1))
+    assert len(found) == len(names), (path, len(found))
+    h, w = mask.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    for name, (x0, y0, x1, y1) in zip(names, found):
+        # Only this object: whatever lies beyond its box fades out to paper.
+        out = np.maximum(np.maximum(x0 - xx, xx - x1 + 1), np.maximum(y0 - yy, yy - y1 + 1))
+        keep = np.clip((48 - out) / 32, 0, 1)[..., None].astype(np.float32)
+        own = 1 - (1 - norm) * keep
+        cut(own, (x0, y0, x1, y1), os.path.join(dst, "items", name + ".webp"), size)
+
+
 def item(path, out, size=512):
     norm = flat(Image.open(path))
+    cut(norm, box(norm), out, size)
+
+
+def cut(norm, bbox, out, size):
     h, w, _ = norm.shape
-    x0, y0, x1, y1 = box(norm)
+    x0, y0, x1, y1 = bbox
     side = int(max(x1 - x0, y1 - y0) * 1.08)
     cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
     canvas = np.ones((side, side, 3), dtype=np.float32)
@@ -74,6 +125,10 @@ def face(path, out, size=256):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--sheet":
+        sheet(sys.argv[2], sys.argv[3].split(","), sys.argv[4])
+        print("done")
+        sys.exit()
     src, dst = sys.argv[1], sys.argv[2]
     for p in sorted(glob.glob(os.path.join(src, "*.png"))):
         name = os.path.basename(p)[:-4]

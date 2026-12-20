@@ -1,5 +1,5 @@
 // The two little books: how to play, and what the player has noted about the computer bidders.
-import { BY_KIND, KINDS, REACTIONS } from "../shared/data";
+import { ALL_KINDS, BY_KIND, REACTIONS } from "../shared/data";
 import { BOT_IDS } from "../shared/bot";
 import { factText, t } from "./i18n";
 import { FACES, Modal } from "./parts";
@@ -11,13 +11,13 @@ export function Help({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={t("howTo")} onClose={onClose} wide>
       <ol class="rules">
-        {["goal", "lots", "clue", "bid", "say", "end", "last"].map((k) => <li key={k}>{t(`h_${k}`)}</li>)}
+        {["goal", "lots", "clue", "bid", "say", "end", "last", "rounds", "book"].map((k) => <li key={k}>{t(`h_${k}`)}</li>)}
       </ol>
       <button class="btn primary" onClick={onClose}>{t("gotIt")}</button>
       <h3>{t("h_facts")}</h3>
       <p class="hint">{t("h_factsSub")}</p>
       <div class="fact-table">
-        {KINDS.map((k) => (
+        {ALL_KINDS.map((k) => (
           <div key={k}>
             <h4>{t(`kind_${k}`)}</h4>
             <ul>

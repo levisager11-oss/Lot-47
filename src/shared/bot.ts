@@ -2,7 +2,7 @@
 // something they tend to do when their clue is good or bad. The tells are what a solo player
 // learns to read.
 import { BY_KIND, FACT, Reaction, effect, round5 } from "./data";
-import { Game, clueOf, knownValue, lot, minBid, stepSize } from "./game";
+import { Game, clueOf, fallPlan, fallPrice, kindOf, knownValue, lot, minBid, openingBid, stepSize } from "./game";
 
 export const BOT_IDS = ["finch", "vex", "dot", "moth", "brine", "zero"] as const;
 export type BotId = (typeof BOT_IDS)[number];
@@ -16,15 +16,19 @@ interface Persona {
   chase: number;
   /** Keeps money back for later lots. */
   saver: boolean;
+  /** Sealed bids: the share of their limit they write in the envelope. */
+  shade: number;
+  /** Falling price: they call when the price is down to this share of their limit. */
+  nerve: number;
 }
 
 const PERSONA: Record<BotId, Persona> = {
-  finch: { margin: 0.86, trust: 0.4, chase: 0, saver: false },
-  vex: { margin: 0.87, trust: 0.1, chase: 0.04, saver: true },
-  dot: { margin: 0.92, trust: 0.5, chase: 0.08, saver: false },
-  moth: { margin: 0.83, trust: 0, chase: 0, saver: false },
-  brine: { margin: 0.93, trust: 0.6, chase: 0.15, saver: false },
-  zero: { margin: 0.88, trust: 0.2, chase: 0, saver: true },
+  finch: { margin: 0.86, trust: 0.4, chase: 0, saver: false, shade: 0.8, nerve: 0.9 },
+  vex: { margin: 0.87, trust: 0.1, chase: 0.04, saver: true, shade: 0.74, nerve: 0.82 },
+  dot: { margin: 0.92, trust: 0.5, chase: 0.08, saver: false, shade: 0.88, nerve: 0.96 },
+  moth: { margin: 0.83, trust: 0, chase: 0, saver: false, shade: 0.72, nerve: 0.84 },
+  brine: { margin: 0.93, trust: 0.6, chase: 0.15, saver: false, shade: 0.9, nerve: 1 },
+  zero: { margin: 0.88, trust: 0.2, chase: 0, saver: true, shade: 0.8, nerve: 0.88 },
 };
 
 /** What a bot has in mind for the lot on the table. */
@@ -47,6 +51,8 @@ export interface Mind {
   sweatAt: number;
   sweated: boolean;
   laughed: boolean;
+  /** Sealed bids and falling prices: the moment to act is already planned. */
+  planned?: boolean;
 }
 
 export type BotAction =
@@ -151,9 +157,46 @@ function delay(id: BotId, g: Game, seat: number, m: Mind, rand: () => number): n
   return Math.min(d, Math.max(400, w - 800));
 }
 
+/** Falling price: the price at which this bot calls, or 0 when it never would. */
+function callAt(id: BotId, g: Game, seat: number, m: Mind): number {
+  const l = lot(g);
+  const want = round5(limit(id, g, seat, m) * PERSONA[id].nerve);
+  return want >= fallPlan(l.est).floor ? want : 0;
+}
+
+/** Falling price: when the price comes down to `price` (and the bot has seen it). */
+function fallWhen(id: BotId, g: Game, seat: number, price: number, now: number, rand: () => number): number {
+  const l = lot(g), f = fallPlan(l.est);
+  const ticks = Math.max(0, Math.ceil((f.top - price) / f.drop));
+  const clue = clueOf(l, seat);
+  // Zero pounces on a lot she likes and dithers over one she doesn't: her tell again.
+  const react = id === "zero" ? (clue && FACT[clue].pct > 0 ? between(rand, 120, 350) : between(rand, 900, 1500)) : between(rand, 250, 1100);
+  const at = Math.max(now, g.stepAt + ticks * f.every) + react;
+  return at < g.deadline ? at : 0;
+}
+
 /** Something on the table changed: plan when to look at the price again. */
 export function plan(id: BotId, g: Game, seat: number, m: Mind, now: number, rand: () => number) {
   if (g.step !== "bid") { m.bidAt = 0; m.sweatAt = 0; return; }
+  const kind = kindOf(lot(g));
+  if (kind === "sealed") {
+    // One envelope, written some time while the box is open.
+    if (m.planned) return;
+    m.planned = true;
+    const clue = clueOf(lot(g), seat);
+    const good = !!clue && FACT[clue].pct > 0;
+    const w = g.deadline - now;
+    m.bidAt = now + (id === "zero" ? (good ? between(rand, 1200, 2600) : between(rand, w - 5000, w - 2200)) : between(rand, 2500, Math.max(3000, w - 2500)));
+    return;
+  }
+  if (kind === "falling") {
+    if (g.leader >= 0) { m.bidAt = 0; return; }
+    if (m.planned) return;
+    m.planned = true;
+    const at = callAt(id, g, seat, m);
+    m.bidAt = at ? fallWhen(id, g, seat, at, now, rand) : 0;
+    return;
+  }
   if (m.seen === g.bidCount) return;
   m.seen = g.bidCount;
   m.sweatAt = 0;
@@ -190,7 +233,22 @@ export function act(id: BotId, g: Game, seat: number, m: Mind, now: number, rand
     m.sweatAt = 0;
     if (g.step === "bid" && g.leader === seat && rand() < 0.85) { m.sweated = true; out.push({ t: "react", r: "sweat" }); }
   }
-  if (m.bidAt && now >= m.bidAt) {
+  const kind = kindOf(l);
+  if (m.bidAt && now >= m.bidAt && kind === "sealed") {
+    m.bidAt = 0;
+    if (g.step === "bid") {
+      const amount = round5(limit(id, g, seat, m) * p.shade * share(rand, 0.94, 1.04));
+      if (amount >= openingBid(l.est) && amount <= g.cash[seat]) out.push({ t: "bid", amount });
+    }
+  } else if (m.bidAt && now >= m.bidAt && kind === "falling") {
+    m.bidAt = 0;
+    if (g.step === "bid" && g.leader < 0) {
+      // Look again: what was said since may have changed the bot's mind.
+      const want = callAt(id, g, seat, m), price = fallPrice(l.est, g.stepAt, now);
+      if (want && price <= want && price <= g.cash[seat]) out.push({ t: "bid", amount: price });
+      else if (want) m.bidAt = fallWhen(id, g, seat, want, now + 1, rand);
+    }
+  } else if (m.bidAt && now >= m.bidAt) {
     m.bidAt = 0;
     if (g.step === "bid" && g.leader !== seat) {
       const min = minBid(g), st = stepSize(l.est, g.price);

@@ -28,6 +28,21 @@ function tone(freq: number, at: number, len: number, type: OscillatorType = "tri
   o.stop(t + len + 0.02);
 }
 
+/** A soft burst of noise through a band filter: paper sliding, paper torn. */
+function rustle(at: number, len: number, freq: number, vol = 0.12) {
+  if (!ctx) return;
+  const n = Math.floor(ctx.sampleRate * len);
+  const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n);
+  const src = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+  src.buffer = buf;
+  f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 0.8;
+  g.gain.value = vol;
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(ctx.currentTime + at);
+}
+
 /** A short burst of noise: wood on wood. */
 function knock(at: number, vol = 0.25) {
   if (!ctx) return;
@@ -59,6 +74,12 @@ const SOUNDS = {
   coins: () => [1320, 1568, 1760, 2093].forEach((f, i) => tone(f, i * 0.05, 0.08, "sine", 0.05)),
   oops: () => { tone(330, 0, 0.14, "sawtooth", 0.05, 200); tone(196, 0.14, 0.22, "sawtooth", 0.05, 120); },
   win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.24)),
+  // An envelope slides into the box; all of them torn open; a falling price ticks; someone calls.
+  seal: () => { rustle(0, 0.22, 2400, 0.1); tone(520, 0.18, 0.06, "sine", 0.04); },
+  envelopes: () => { rustle(0, 0.12, 3200, 0.14); rustle(0.14, 0.12, 2800, 0.12); rustle(0.28, 0.16, 3000, 0.12); },
+  fall: () => tone(700, 0, 0.035, "sine", 0.025, 560),
+  call: () => { tone(988, 0, 0.12, "triangle", 0.08); tone(1319, 0.08, 0.22, "triangle", 0.08); },
+  page: () => { rustle(0, 0.18, 1800, 0.08); },
   lose: () => [392, 330, 262].forEach((f, i) => tone(f, i * 0.14, 0.25, "sine")),
 } satisfies Record<string, () => void>;
 

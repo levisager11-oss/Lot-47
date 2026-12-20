@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import { FACT, ITEM, Reaction, effect } from "../shared/data";
 import type { View } from "../shared/room";
 import { factText, itemName, signed, t } from "./i18n";
+import { saved } from "./store";
 
 /** The difference between the room's clock and this device's. */
 export const clock = { skew: 0 };
@@ -47,6 +48,20 @@ export function ItemPic({ id, class: cls = "" }: { id: string; class?: string })
   return <img class={`item-pic ${cls}`} src={`./items/${id}.webp`} alt={itemName(id)} draggable={false} />;
 }
 
+/** What a lot is to a collector: how rare, which set (the evening's own?), and whether it is new. */
+export function LotBadges({ item, theme, owned = true }: { item: string; theme?: string; owned?: boolean }) {
+  const it = ITEM[item];
+  if (!it) return null;
+  const have = !!saved.coll[item];
+  return (
+    <p class="badges">
+      {it.rarity !== "common" && <span class={`rar rar-${it.rarity}`}>{t(`rar_${it.rarity}`)}</span>}
+      <span class={`set-chip ${theme === it.set ? "theme" : ""}`}>{theme === it.set && <Icon name="star" size={11} />}{t(`set_${it.set}`)}</span>
+      {owned && <span class={`own ${have ? "have" : "new"}`}>{have ? `✓ ${t("owned")}` : t("newPiece")}</span>}
+    </p>
+  );
+}
+
 /** One or two arrows: how much a fact moves the value. */
 export function Arrows({ fact }: { fact: string }) {
   const pct = FACT[fact]?.pct ?? 0;
@@ -66,7 +81,7 @@ export function FactLine({ fact, item, est, coins = true, children }: { fact: st
   );
 }
 
-type IconName = "sound" | "mute" | "help" | "leave" | "book" | "gavel" | "speech" | "copy" | "plus" | "minus" | "x" | "lock";
+type IconName = "sound" | "mute" | "help" | "leave" | "book" | "gavel" | "speech" | "copy" | "plus" | "minus" | "x" | "lock" | "shelf" | "mail" | "fall" | "back" | "star";
 const PATHS: Record<IconName, string> = {
   sound: "M4 9v6h4l5 4V5L8 9H4zm12.5 3a4 4 0 0 0-2-3.5v7a4 4 0 0 0 2-3.5zM14.5 3.5v2a7 7 0 0 1 0 13v2a9 9 0 0 0 0-17z",
   mute: "M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z",
@@ -79,6 +94,11 @@ const PATHS: Record<IconName, string> = {
   plus: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z",
   minus: "M5 11h14v2H5z",
   x: "M6.400 5 12 10.600 17.600 5 19 6.400 13.400 12 19 17.600 17.600 19 12 13.400 6.400 19 5 17.600 10.600 12 5 6.400z",
+  shelf: "M3 19h18v2H3v-2zm1-2V9h4v8H4zm5 0V5h4v12H9zm5 0v-7l4-1 2 8h-6z",
+  mail: "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2.400V17h16V7.400l-8 5.300-8-5.300zM5.600 7 12 11.200 18.400 7H5.600z",
+  fall: "M11 4h2v11.200l4.300-4.300 1.400 1.400L12 19l-6.700-6.700 1.400-1.400 4.300 4.300V4z",
+  back: "M15.400 5.400 9.800 11l5.600 5.600-1.400 1.400-7-7 7-7 1.400 1.400z",
+  star: "M12 2.800 14.800 8.700 21.200 9.400 16.400 13.800 17.700 20.200 12 17 6.300 20.200 7.600 13.800 2.800 9.400 9.200 8.700 12 2.800z",
   lock: "M12 2a5 5 0 0 0-5 5v3H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V11a1 1 0 0 0-1-1h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z",
 };
 
