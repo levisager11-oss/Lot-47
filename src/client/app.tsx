@@ -12,7 +12,7 @@ import { Conn, Handlers, online, randomCode, solo } from "./net";
 import { Coins, Icon, Paddle, clock, seatName } from "./parts";
 import { hush, say, sound, warmVoice } from "./sound";
 import { Notes, save, saved } from "./store";
-import { inToki, inviteCode, sendCollection, toki } from "./toki";
+import { inToki, inviteCode, toki } from "./toki";
 
 type Mode = "solo" | "online";
 export interface FeedLine { id: number; text: string; seat: number }
@@ -126,7 +126,7 @@ function finish(v: View, mode: Mode | null, fresh: boolean): { best: boolean; go
   if (sets >= 4) toki.achievement("sets-4");
   if (sets >= SETS.length) toki.achievement("all-sets");
   if (added.sets.length) toki.event("set-complete");
-  if (mine.length) sendCollection(worth, pieces);
+  if (mine.length) toki.collection(worth, pieces);
   if (fresh) sound(won ? "win" : "lose");
   return { best: st.worth > before && before > 0, got: { ...added, before: worthBefore, worth } };
 }
@@ -151,7 +151,6 @@ export function App({ record }: { record?: (h: Handlers) => Conn } = {}) {
   const [lastCode, setLastCode] = useState("");
   const toastTimer = useRef(0);
   const roomCode = useRef("");
-  const after = useRef<(() => void) | null>(null);
   /** Sent once per visit: the first bid ever. */
   const sentBid = useRef(false);
 
@@ -310,14 +309,8 @@ export function App({ record }: { record?: (h: Handlers) => Conn } = {}) {
   }), [onView, leave, flash]);
 
   // One tap: the first auction starts at once, and the rules come as they are needed.
-  const playSolo = () => { sound("lot"); enter("solo", () => solo(saved.bots, handlers(), saved.games === 0 && saved.started === 0)); };
-  const closeHelp = () => {
-    save({ seenHelp: true });
-    setModal("");
-    const next = after.current;
-    after.current = null;
-    next?.();
-  };
+  const playSolo = () => { sound("lot"); enter("solo", () => solo(saved.bots, handlers(), saved.games === 0)); };
+  const closeHelp = () => { save({ seenHelp: true }); setModal(""); };
   const openHelp = () => setModal("help");
   const playOnline = useCallback((code: string, create: boolean) => {
     roomCode.current = code;
