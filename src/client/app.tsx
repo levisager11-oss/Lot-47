@@ -418,49 +418,55 @@ function Home(p: {
     <div class="home">
       <div class="home-art" aria-hidden="true" />
       <div class="home-card">
-        <h1 class="logo"><span>Lot</span><b>47</b></h1>
-        <p class="tagline">{t("tagline")}</p>
-        {p.error && <p class="error" role="alert">{p.error}</p>}
-        {!tokiName && (
-          <label class="field">
-            <span>{t("yourName")}</span>
-            <input value={saved.name} maxLength={16} autocomplete="nickname" onInput={(e) => { save({ name: (e.target as HTMLInputElement).value }); p.redraw(); }} />
-          </label>
-        )}
-        <div class="home-row">
-          <button class="btn primary grow" onClick={p.onSolo}>{t("playSolo")}</button>
-          <div class="stepper" role="group" aria-label={t("rivals")}>
-            <button onClick={() => bots(-1)} disabled={saved.bots <= 2} aria-label="−"><Icon name="minus" size={16} /></button>
-            <span><b>{saved.bots}</b> {t("rivals")}</span>
-            <button onClick={() => bots(1)} disabled={saved.bots >= 5} aria-label="+"><Icon name="plus" size={16} /></button>
+        {/* Playing alone, and the rest: one column on most screens (style.css keeps the order they
+            always had there), side by side in Toki's small window. */}
+        <div class="home-main">
+          <h1 class="logo"><span>Lot</span><b>47</b></h1>
+          <p class="tagline">{t("tagline")}</p>
+          {!tokiName && (
+            <label class="field">
+              <span>{t("yourName")}</span>
+              <input value={saved.name} maxLength={16} autocomplete="nickname" onInput={(e) => { save({ name: (e.target as HTMLInputElement).value }); p.redraw(); }} />
+            </label>
+          )}
+          <div class="home-row">
+            <button class="btn primary grow" onClick={p.onSolo}>{t("playSolo")}</button>
+            <div class="stepper" role="group" aria-label={t("rivals")}>
+              <button onClick={() => bots(-1)} disabled={saved.bots <= 2} aria-label="−"><Icon name="minus" size={16} /></button>
+              <span><b>{saved.bots}</b> {t("rivals")}</span>
+              <button onClick={() => bots(1)} disabled={saved.bots >= 5} aria-label="+"><Icon name="plus" size={16} /></button>
+            </div>
           </div>
+          {saved.games === 0 && <p class="first-hint">{t("firstGame")}</p>}
         </div>
-        <div class="divider"><span>{t("withFriends")}</span></div>
-        <div class="home-row">
-          <button class="btn grow" onClick={p.onCreate}>{t("createRoom")}</button>
-          <form class="join" onSubmit={(e) => { e.preventDefault(); if (okCode) p.onJoin(code); }}>
-            <input
-              value={code} placeholder={t("roomCode")} maxLength={8} autocapitalize="characters" autocomplete="off" spellcheck={false}
-              aria-label={t("roomCode")} onInput={(e) => setCode((e.target as HTMLInputElement).value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-            />
-            <button class="btn" disabled={!okCode}>{t("joinRoom")}</button>
-          </form>
-        </div>
-        {saved.games === 0 && <p class="first-hint">{t("firstGame")}</p>}
-        <div class="home-links">
-          <button class="link" onClick={p.onColl}>
-            <Icon name="shelf" size={16} />{t("collBtn")}
-            {pieces > 0 && <small class="link-n">{pieces}/{ITEMS_N}</small>}
-          </button>
-          <button class="link" onClick={p.onHelp}><Icon name="help" size={16} />{t("howTo")}</button>
-          <button class="link" onClick={p.onBook}><Icon name="book" size={16} />{t("notebook")}</button>
-        </div>
-        {saved.title && <p class="home-title">{t("collYourTitle")}: <b>{t(`title_${saved.title}`)}</b></p>}
-        <div class="home-foot">
-          <button class="chip" onClick={p.onMute} aria-pressed={!saved.mute}><Icon name={saved.mute ? "mute" : "sound"} size={16} />{t("sound")}</button>
-          <button class="chip" onClick={p.onVoice} aria-pressed={saved.voice && !saved.mute} disabled={saved.mute}><Icon name="gavel" size={16} />{t("voice")}</button>
-          <button class="chip" onClick={p.onLang}>{lang() === "de" ? "Deutsch" : "English"}</button>
-          {saved.games > 0 && <span class="stats">{t("stats", { wins: saved.wins, best: saved.best })}</span>}
+        <div class="home-more">
+          {p.error && <p class="error" role="alert">{p.error}</p>}
+          <div class="divider"><span>{t("withFriends")}</span></div>
+          <div class="home-row">
+            <button class="btn grow" onClick={p.onCreate}>{t("createRoom")}</button>
+            <form class="join" onSubmit={(e) => { e.preventDefault(); if (okCode) p.onJoin(code); }}>
+              <input
+                value={code} placeholder={t("roomCode")} maxLength={8} autocapitalize="characters" autocomplete="off" spellcheck={false}
+                aria-label={t("roomCode")} onInput={(e) => setCode((e.target as HTMLInputElement).value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+              />
+              <button class="btn" disabled={!okCode}>{t("joinRoom")}</button>
+            </form>
+          </div>
+          <div class="home-links">
+            <button class="link" onClick={p.onColl}>
+              <Icon name="shelf" size={16} />{t("collBtn")}
+              {pieces > 0 && <small class="link-n">{pieces}/{ITEMS_N}</small>}
+            </button>
+            <button class="link" onClick={p.onHelp}><Icon name="help" size={16} />{t("howTo")}</button>
+            <button class="link" onClick={p.onBook}><Icon name="book" size={16} />{t("notebook")}</button>
+          </div>
+          {saved.title && <p class="home-title">{t("collYourTitle")}: <b>{t(`title_${saved.title}`)}</b></p>}
+          <div class="home-foot">
+            <button class="chip" onClick={p.onMute} aria-pressed={!saved.mute}><Icon name={saved.mute ? "mute" : "sound"} size={16} />{t("sound")}</button>
+            <button class="chip" onClick={p.onVoice} aria-pressed={saved.voice && !saved.mute} disabled={saved.mute}><Icon name="gavel" size={16} />{t("voice")}</button>
+            <button class="chip" onClick={p.onLang}>{lang() === "de" ? "Deutsch" : "English"}</button>
+            {saved.games > 0 && <span class="stats">{t("stats", { wins: saved.wins, best: saved.best })}</span>}
+          </div>
         </div>
       </div>
     </div>
