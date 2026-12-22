@@ -498,7 +498,8 @@ input { min-height: 44px; border-radius: 10px; border: 1.5px solid var(--line); 
 }
 
 /* Sheets over the game */
-.veil { position: absolute; inset: 0; z-index: 20; background: #000000b3; display: grid; place-items: center; padding: var(--pad); animation: fade 0.15s; }
+/* One cell as big as the veil: a sheet taller than the screen keeps to it and its body scrolls. */
+.veil { position: absolute; inset: 0; z-index: 20; background: #000000b3; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: var(--pad); animation: fade 0.15s; }
 @keyframes fade { from { opacity: 0; } }
 .sheet { width: min(100%, 460px); max-height: 100%; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border-radius: 14px; box-shadow: 0 10px 0 #0007; animation: rise 0.2s; }
 .sheet.wide { width: min(100%, 720px); }
@@ -522,7 +523,7 @@ input { min-height: 44px; border-radius: 10px; border: 1.5px solid var(--line); 
 .fact-table h4 { font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); border-bottom: 1.5px solid var(--ink); padding-bottom: 2px; margin-bottom: 2px; }
 .fact-table li { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9em; padding: 1px 0; }
 .fact-table b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.book { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.book { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
 .book > li { display: flex; gap: 12px; align-items: flex-start; background: #fff7; border: 1px solid var(--paper-line); border-radius: 10px; padding: 10px; }
 .book img { width: 64px; height: 64px; border-radius: 50%; flex: none; border: 2px solid var(--ink); }
 .book p { font-size: 0.9em; }
