@@ -697,7 +697,7 @@ input { min-height: 44px; border-radius: 10px; border: 1.5px solid var(--line); 
   .lotcard { grid-template-columns: 54px minmax(0, 1fr); padding: 6px 8px; gap: 4px 8px; }
   .lot-head h2 { font-size: 1.05em; }
   .lot-head .est { font-size: 0.9em; }
-  .badges { display: none; }
+  .lotcard .badges, .open-lot .badges { display: none; }
   .lot-tag { font-size: 0.75em; padding: 0 6px 1px; }
   .say-label { display: none; }
   .clue { padding: 4px 8px 5px; }
@@ -721,11 +721,69 @@ input { min-height: 44px; border-radius: 10px; border: 1.5px solid var(--line); 
   .bids .btn.bid:nth-child(3) { display: none; }
   .faces { padding: 1px 2px; }
   .face { height: 28px; font-size: 18px; }
-  .stepper.amount button { width: 32px; min-height: 40px; }
-  .stepper.amount .coins { font-size: 1.05em; }
+  /* Sealed bids: − and + either side of the button, which shows the amount (the column is too
+     narrow for the amount twice). */
+  .sealer { gap: 4px; }
+  .stepper.amount { display: contents; }
+  .stepper.amount .coins { display: none; }
+  .stepper.amount button { flex: none; width: 34px; height: auto; min-height: 40px; border: 1.5px solid var(--line); border-radius: 10px; background: #0009; }
+  .stepper.amount button:last-child { order: 2; }
+  .sealer .btn.bid { order: 1; flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.1; }
   .lead-note { padding: 2px 6px; font-size: 0.9em; }
-  .coach { top: 6px; padding: 8px 10px; gap: 8px; font-size: 0.92em; }
+  .coach { top: 6px; bottom: auto; padding: 8px 10px; gap: 8px; font-size: 0.92em; }
   .coach .btn { min-height: 34px; padding: 4px 10px; }
+  /* Long German names break inside a word rather than run off the card. */
+  .lot-head h2 { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+  .lot-head .est { flex-wrap: wrap; column-gap: 4px; }
+  .rk-tag { white-space: normal; max-width: calc(100% + 8px); text-align: center; line-height: 1.1; font-size: 0.6em; }
+  .clue h3 { padding-right: 36px; }
+  .stamp { font-size: clamp(18px, 6vw, 26px); }
+  .stamp.none { font-size: clamp(12px, 3.9vw, 18px); }
+
+  /* The reveal: the lot on the left, the fortunes and "Next" on the right. */
+  .reveal { gap: 6px; padding: 6px; grid-template-columns: minmax(0, 1fr) minmax(104px, 0.5fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar bar" "open side"; }
+  .open-lot { padding: 8px 10px; gap: 6px; }
+  .open-head { gap: 10px; align-items: flex-start; }
+  .open-head .lot-pic { flex-basis: 56px; height: 56px; margin-top: 4px; }
+  .open-head h2 { font-size: 1.1em; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+  .worth-line .big { font-size: 1.3em; }
+  .sale .paddle { --s: 22px; }
+  .stamp-inline { font-size: 1em; }
+  .so-far { gap: 4px; }
+  .so-far ul { flex-direction: column; flex-wrap: nowrap; flex: 1 1 auto; gap: 3px; overflow: auto; }
+  .so-far li { flex: none; padding: 2px 6px; }
+  .so-far .paddle { --s: 19px; }
+  .so-far .btn { min-height: 40px; flex: none; }
+
+  /* A room: the seats on the left, what to do on the right. */
+  .lobby { gap: 6px; padding: 6px; }
+  .lobby-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-content: start; }
+  .members { gap: 4px; }
+  .members li { min-height: 36px; padding: 2px 6px 2px 8px; gap: 8px; }
+  .members .paddle { --s: 26px; }
+  .members small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .members .icon-btn { width: 30px; height: 30px; }
+  .lobby-side { justify-content: flex-start; gap: 6px; }
+  .lobby-side .btn { min-height: 40px; padding: 4px 8px; gap: 6px; }
+  .lobby-side .btn.big { min-height: 44px; font-size: 1em; }
+  .coins-hint { margin-top: 0; }
+
+  /* The result: "New auction" and "Leave" stay at the bottom while the rest scrolls. */
+  .results { gap: 4px; padding: 6px; }
+  .results-acts { position: sticky; bottom: 0; z-index: 1; margin-top: 2px; padding: 8px 0 0; background: linear-gradient(#100d0a00, var(--bg) 9px); }
+  .results-acts .btn.big { min-height: 44px; font-size: 1em; }
+
+  /* The collection: a smaller picture, so the story of a piece fits beside it on screen. */
+  .story-pic { width: 110px; }
+}
+/* The narrowest box (320 wide): a smaller picture leaves the lot's name more room. */
+@media (max-height: 480px) and (max-width: 340px) and (min-aspect-ratio: 1/1) {
+  .lotcard { grid-template-columns: 44px minmax(0, 1fr); gap: 4px 6px; padding: 6px 7px; }
+}
+/* A phone on its side has room for the names beside the fortunes. */
+@media (max-height: 480px) and (min-width: 520px) and (max-width: 700px) and (min-aspect-ratio: 1/1) {
+  .so-far h3 { display: block; }
+  .so-far li .grow { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 @media (prefers-reduced-motion: reduce) {
