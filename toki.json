@@ -7,11 +7,10 @@
   "controls_de": "Tippe oder klicke auf einen Gebots-Knopf, um zu erhöhen (auf der Tastatur: 1, 2, 3). Verdeckte Gebote: Betrag mit − und + wählen und versiegeln. Fallender Preis: Mit „Meins!“ (oder 1) kaufst du zum Preis des Augenblicks. Mit „Etwas behaupten“ erzählst du dem Tisch einen Hinweis, wahr oder erfunden, mit den Gesichtern reagierst du.",
   "category": "strategy",
   "engine": "Preact",
-  "version": "2.0.1",
-  "update_title": "Fits Toki's small window",
+  "version": "2.0.2",
+  "update_title": "The whole home screen in the small window",
   "notes": [
-    "In Toki's small window on phones, the reveal of each lot, online rooms, sealed bids and the results now fit, with every button in reach.",
-    "The rules, the bidders' notebook and \"Say something\" now scroll when they are taller than the screen, instead of being cut off."
+    "In Toki's small window on phones, the home screen now shows everything at once: playing alone on the left; rooms, your collection, help and settings on the right."
   ],
   "cover_image": "cover.jpg",
   "screenshots": [
